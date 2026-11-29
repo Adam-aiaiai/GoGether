@@ -17,6 +17,99 @@ process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
 process.env.FIREBASE_STORAGE_EMULATOR_HOST = '127.0.0.1:9199';
 const clients = []; let admin, db, alice, bob, carol, finn;
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVUsAAAAASUVORK5CYII=', 'base64');
+
+test('regression: snapshot redacts deleted questions and legacy replies and filters blocked authors',async()=>{
+ const writer=await client('Snapshot writer'),reader=await client('Snapshot reader'),e=await event();
+ const q=await writer.call('askQuestion',{eventId:e.id,content:'Removed root text'});
+ await alice.call('answerQuestion',{questionId:q.id,content:'Visible older answer'});
+ const reply=await alice.call('answerQuestion',{questionId:q.id,content:'Removed newest answer'});
+ await alice.call('socialMutate',{operation:'delete',contentId:reply.id});
+ let projected=(await snap(reader)).questions.find(x=>x.id===q.id);
+ assert.equal(projected.answer,'Visible older answer');assert.ok(!JSON.stringify(projected).includes('Removed newest answer'));
+ await writer.call('socialMutate',{operation:'delete',contentId:q.id});
+ projected=(await snap(reader)).questions.find(x=>x.id===q.id);
+ assert.equal(projected.content,'Content deleted');assert.equal(projected.answer,null);
+ assert.ok(!JSON.stringify(projected).includes('Removed'));assert.equal(projected.replyHistory.length,1);
+ const visible=await writer.call('askQuestion',{eventId:e.id,content:'Hidden by an account block'});
+ await writer.call('socialMutate',{operation:'blockUser',targetUserId:reader.uid,kind:'PERSONAL'});
+ await expectCode(reader.call('socialRead',{rootId:visible.id}),'permission-denied');
+ assert.ok(!(await snap(reader)).questions.some(x=>x.authorId===writer.uid));
+ assert.equal((await snap(alice)).questions.find(x=>x.id===visible.id).content,'Hidden by an account block');
+ const block=(await writer.call('socialRead')).blocks[0];await writer.call('socialMutate',{operation:'unblock',blockId:block.id});
+ assert.ok((await snap(reader)).questions.some(x=>x.id===visible.id));
+});
+
+test('regression: account blocks cannot identify anonymous reviews through list size, reads, media or notices',async()=>{
+ const writer=await client('Anonymous writer'),reader=await client('Anonymous reader'),e=await event();
+ await writer.call('join',{eventId:e.id});await finishAfterCheckIn(e,[writer]);
+ const path='reviews/'+writer.uid+'/'+randomUUID();await uploadBytes(ref(writer.storage,path),png,{contentType:'image/png'});
+ const review=(await writer.call('submitFeedback',{eventId:e.id,rating:4,comment:'Anonymous privacy probe',details:{anonymous:true,photos:[path]}})).feedback;
+ await reader.call('socialMutate',{operation:'blockUser',contentId:review.publicId,kind:'PERSONAL'});
+ let blocks=(await reader.call('socialRead')).blocks;assert.equal(blocks.length,1);const anonId=blocks[0].id;
+ await reader.call('socialMutate',{operation:'blockUser',targetUserId:writer.uid,kind:'PERSONAL'});
+ blocks=(await reader.call('socialRead')).blocks;assert.equal(blocks.length,2);assert.equal(new Set(blocks.map(b=>b.id)).size,2);
+ const accountId=blocks.find(b=>b.id!==anonId).id;
+ await reader.call('socialMutate',{operation:'unblock',blockId:anonId});
+ assert.ok((await reader.call('reviews',{eventId:e.id})).reviews.some(r=>r.id===review.publicId));
+ assert.equal((await reader.call('socialRead',{rootId:review.publicId})).items.length,1);
+ assert.ok((await reader.call('mediaRead',{mediaId:review.details.photos[0]})).base64);
+ await reader.call('socialMutate',{operation:'like',contentId:review.publicId,liked:true});
+ const reply=await reader.call('socialMutate',{operation:'reply',contentId:review.publicId,content:'Reply to anonymous writer'});
+ assert.ok((await snap(writer)).notifications.some(n=>n.contentId===reply.id));
+ const response=await writer.call('socialMutate',{operation:'reply',contentId:reply.id,content:'Anonymous response'});
+ assert.ok((await snap(reader)).notifications.some(n=>n.contentId===response.id));
+ await reader.call('socialMutate',{operation:'blockUser',contentId:review.publicId,kind:'PERSONAL'});
+ await reader.call('socialMutate',{operation:'unblock',blockId:accountId});
+ assert.equal((await reader.call('reviews',{eventId:e.id})).reviews.length,0);
+ await expectCode(reader.call('mediaRead',{mediaId:review.details.photos[0]}),'permission-denied');
+ await expectCode(reader.call('socialMutate',{operation:'like',contentId:review.publicId,liked:true}),'permission-denied');
+ assert.ok(!(await snap(reader)).notifications.some(n=>n.contentId===response.id));
+ await expectCode(alice.call('socialMutate',{operation:'blockUser',contentId:review.publicId,kind:'REGISTRATION'}),'permission-denied');
+ assert.equal((await reader.call('reviews',{eventId:e.id})).ratingSummary.reviewCount,1);
+});
+
+test('regression: an anonymous block is limited to its event and keeps other anonymous identities independent',async()=>{
+ const writer=await client('Scoped writer'),reader=await client('Scoped reader');const reviews=[];
+ for(let i=0;i<2;i++){const e=await event();await writer.call('join',{eventId:e.id});await finishAfterCheckIn(e,[writer]);reviews.push((await writer.call('submitFeedback',{eventId:e.id,rating:4,details:{anonymous:true}})).feedback);}
+ await reader.call('socialMutate',{operation:'blockUser',contentId:reviews[0].publicId,kind:'PERSONAL'});
+ await expectCode(reader.call('socialRead',{rootId:reviews[0].publicId}),'permission-denied');
+ assert.equal((await reader.call('socialRead',{rootId:reviews[1].publicId})).items.length,1);
+ await reader.call('socialMutate',{operation:'blockUser',contentId:reviews[1].publicId,kind:'PERSONAL'});
+ const blocks=(await reader.call('socialRead')).blocks;assert.equal(blocks.length,2);
+ assert.ok(blocks.every(b=>!('target'in b)&&!JSON.stringify(b).includes(writer.uid)));
+ await reader.call('socialMutate',{operation:'unblock',blockId:blocks[0].id});
+ assert.equal((await reader.call('socialRead',{rootId:reviews[0].publicId})).items.length,1);
+ await expectCode(reader.call('socialRead',{rootId:reviews[1].publicId}),'permission-denied');
+});
+
+test('regression: concurrent new joins promote an unblocked older waiter once before taking capacity',async()=>{
+ const e=await event({capacity:2}),holder=await client('Place holder'),waiter=await client('Earlier waiter'),first=await client('New join one'),second=await client('New join two');
+ await holder.call('join',{eventId:e.id});await waiter.call('join',{eventId:e.id});
+ await alice.call('socialMutate',{operation:'blockUser',targetUserId:waiter.uid,kind:'REGISTRATION'});
+ await holder.call('cancelRegistration',{eventId:e.id});
+ const block=(await alice.call('socialRead')).blocks.find(b=>b.label==='Earlier waiter'&&b.kind==='REGISTRATION');
+ await alice.call('socialMutate',{operation:'unblock',blockId:block.id});
+ assert.equal((await snap(waiter)).registrations.find(r=>r.eventId===e.id&&r.userId===waiter.uid).status,'WAITLISTED');
+ const requestId=randomUUID();await Promise.all([first.call('join',{eventId:e.id},requestId),second.call('join',{eventId:e.id})]);
+ await first.call('join',{eventId:e.id},requestId);
+ const s=await snap(waiter),regs=s.registrations.filter(r=>r.eventId===e.id);
+ assert.equal(regs.find(r=>r.userId===waiter.uid).status,'CONFIRMED');assert.equal(regs.filter(r=>r.status==='CONFIRMED').length,2);
+ for(const c of [first,second])assert.equal(regs.find(r=>r.userId===c.uid).status,'WAITLISTED');
+ assert.equal(s.notifications.filter(n=>n.eventId===e.id&&n.type==='PROMOTED').length,1);
+});
+
+test('regression: joining after the deadline does not promote a newly unblocked waiter',async()=>{
+ const e=await event({capacity:2}),holder=await client('Deadline holder'),waiter=await client('Deadline waiter');
+ await holder.call('join',{eventId:e.id});await waiter.call('join',{eventId:e.id});
+ await alice.call('socialMutate',{operation:'blockUser',targetUserId:waiter.uid,kind:'REGISTRATION'});
+ await holder.call('cancelRegistration',{eventId:e.id});
+ const block=(await alice.call('socialRead')).blocks.find(b=>b.label==='Deadline waiter'&&b.kind==='REGISTRATION');
+ await alice.call('socialMutate',{operation:'unblock',blockId:block.id});
+ await db.doc('events/'+e.id).update({registrationDeadline:Date.now()-1});
+ await expectCode(finn.call('join',{eventId:e.id}),'failed-precondition');
+ const s=await snap(waiter);assert.equal(s.registrations.find(r=>r.eventId===e.id&&r.userId===waiter.uid).status,'WAITLISTED');
+ assert.equal(s.notifications.filter(n=>n.eventId===e.id&&n.type==='PROMOTED').length,0);
+});
 async function client(name, existing) {
   const app = initializeApp({projectId,apiKey:'fake-emulator-key',appId:'1:123456789:android:local',storageBucket:projectId+'.appspot.com'}, name+'-'+randomUUID());
   const auth=getAuth(app); connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});

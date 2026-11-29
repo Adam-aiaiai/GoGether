@@ -7,6 +7,8 @@ All requests use callable `gogether` in `us-central1`, with Firebase Auth creden
 - `ensureProfile`, `updateProfile`: `{name,interests:[Category.name]}` -> `{user}`. ensureProfile returns existing profile without changing it. Email comes from Auth.
 - `createEvent`: `{draft:EventDraft}` -> `{event}`; `updateEvent`: `{eventId,draft}` -> `{event}`.
 - `join`: `{eventId}` -> `{registration}`; `cancelRegistration`, `cancelEvent`: `{eventId}` -> `{ok:true}`.
+
+When an eligible waiter remains after a restriction is lifted, the next join fills spare places from the eligible FIFO waitlist before allocating a place to the newcomer. Promotions, notifications and the new registration commit together. Unblocking alone still does not promote; registration deadlines and capacity limits continue to apply.
 - `postAnnouncement`, `askQuestion`: `{eventId,content}` -> `{ok:true,id}`; `answerQuestion`: `{questionId,content}` -> `{ok:true}`.
 - `updateMeeting`: `{eventId,meetingAt,location,notes}` -> `{ok:true}`.
 - `markRead`: `{notificationId}`; `markAllRead`: `{}` -> `{ok:true}`.
@@ -51,6 +53,8 @@ A successful submitFeedback replay also deletes any re-uploaded original staging
 
 The older `answerQuestion` endpoint now appends independent replies. Existing stored single answers migrate on read. A deleted review may be replaced with a new public ID; the old thread stays archived and its media cannot be fetched by other viewers. Review reads return a stable event-local anonymous name and an `organizer` flag. Direct reads/writes of internal social records remain denied.
 
+Personal blocks distinguish named accounts from event-local anonymous identities. An anonymous-author block hides that event's anonymous content, media and notices; it does not resolve to a named blacklist entry or affect other events' aliases. A named-account block does not hide anonymous reviews from that account. The two entries can be managed independently, so deduplication cannot confirm their shared identity. Registration restrictions require a named account and cannot be created from anonymous content. Legacy anonymous blocks remain removable and apply to their recorded anonymous aliases. Anonymous authors keep their anonymous identity when responding inside their own review thread.
+
 ## Phase 3 interaction notifications
 
 `Notification` adds optional `contentId`, `rootId`, `actorName`, and `actorAvatarUri`. Interaction types are `QUESTION_ASKED`, legacy `QUESTION_ANSWERED`, `QUESTION_REPLIED`, `REVIEW_POSTED`, and `REVIEW_REPLIED`. The display metadata contains no anonymous actor ID. Clients must render the provided display name/avatar and navigate using the opaque content ID, rather than looking up a real identity from a question or review.
@@ -74,5 +78,7 @@ Both read endpoints calculate within a Firestore read transaction using the same
 `answerQuestion` retains `answer`, `answeredBy`, and `answeredAt` in the question snapshot and appends an entry to `replyHistory` (`id`, `authorId`, `content`, `createdAt`). The reply, question history, and notice commit together. Replaying the same request does not add another reply or notice. Single-answer records migrate with a stable `answer-<questionId>` ID.
 
 Question items returned by event-scoped `socialRead` include an optional `latestAnswer` safe reply DTO. Only active organizer replies visible to the requester qualify; deleted and blocked content is excluded. Use this projection for unanswered counts and answer previews, and the thread response for complete conversations.
+
+The legacy `snapshot.questions` projection also filters blocked authors and deleted/blocked reply history. Deleted roots retain a placeholder and visible reply history, but no original body or latest-answer fields. The underlying records remain available to the existing conversation and moderation logic.
 
 Older reviews with absent optional details remain readable. An absent visibility field keeps the historical public default; an unrecognized explicit value is private to the author and organizer and is excluded from public ratings. The same check protects review conversations and media. Read compatibility does not rewrite the original review.
