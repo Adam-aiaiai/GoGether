@@ -1,5 +1,7 @@
 # 组员拉取、运行和准备验收数据
 
+> 本文用于历史功能分支的 **本机 Demo** 验收。当前 `feat/firebase-cloud-deployment` 的组员请使用 [云端运行指南](CLOUD_TEAM_SETUP.md) 和 [双设备验收清单](CLOUD_ACCEPTANCE.md)；下面的 Demo 预置数据不会同步到云端。
+
 适用分支：`feat/event-attendance-social-ratings`。本分支包含五阶段的报名/签到、社交互动与举报、通知红点、综合评分及旧数据兼容更新。
 
 建议先用 **Demo 模式 + 单独的验收模拟器**，准备数据后按 [41 项手动验收清单](MANUAL_ACCEPTANCE_PHASES_1_TO_5.md) 检查。Git 同步代码、测试和说明；每台设备的报名、签到、草稿、通知和测试活动各自保存在本机。

@@ -1,5 +1,11 @@
 # Testing
 
+## 2026-12-01 Firebase 云端部署验证
+
+当前 `feat/firebase-cloud-deployment` 的部署、单设备线上检查和测试边界见 [云端部署验证记录](CLOUD_DEPLOYMENT_VERIFICATION.md)。Android 云端构建、258 项 JVM 测试、Lint（0 errors / 57 warnings）及两次单设备线上 instrumentation 检查通过；部署前 53 项 Functions 单元、43 项本地后端集成和 6 项旧接口/规则检查通过。
+
+组员运行见 [云端运行指南](CLOUD_TEAM_SETUP.md)，尚待完成的跨设备、扫码与隐私走查见 [双设备验收清单](CLOUD_ACCEPTANCE.md)。下方保留历史版本的验证记录。
+
 ## 2026-11-19 C/E 集成验证
 
 - 分支：`integration/member-c-e-attendance`；来源 E `6e1ac91`、C `59f5f15`，详见 [集成说明](MEMBER_C_E_INTEGRATION.md)。保留双方提交历史。

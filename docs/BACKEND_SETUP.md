@@ -1,10 +1,10 @@
 # 全项目后端接入与本地运行
 
-## 当前交付
+## 当前入口与本地联调范围
 
-分支为 `feat/shared-firebase-backend`。后端覆盖 A/B/C/D/E，Android 通过统一 Repository 接入。本地使用 Firebase Emulator Suite，账号、活动、报名、消息、签到和评价均通过真实网络接口共享；不是每个客户端各保存一份模拟业务数据。
+当前云端分支为 `feat/firebase-cloud-deployment`，团队项目 `gogether-50b7a` 已部署。组员连接云端请直接阅读 [云端运行指南](CLOUD_TEAM_SETUP.md)，验收范围见 [部署验证记录](CLOUD_DEPLOYMENT_VERIFICATION.md)。
 
-尚未创建团队 Firebase 云项目，所以没有云端部署，也没有线上服务器地址。默认直接点 Android Studio Run 仍是原有 Demo。运行共享后端版需要下面的 emulator 构建参数。
+本文主要保留从 `feat/shared-firebase-backend` 延续的本地 Firebase Emulator Suite 联调方式。后端覆盖 A/B/C/D/E，Android 通过统一 Repository 接入。默认直接点 Android Studio Run 仍是 Demo；下述 `emulator` 参数用于本机服务，云端使用 `firebase` 参数。
 
 | 模块 | 服务端与 Android 已接入的内容 |
 | --- | --- |
@@ -12,7 +12,7 @@
 | B | 活动创建/编辑/取消、封面上传、统一列表及筛选；仅组织者可编辑 |
 | C | 事务报名、容量检查、FIFO 候补、取消后自动补位、重复请求防重、补位通知 |
 | D | My Events、成员公告、集合信息、问答/组织者回答、时间地点变更通知、按账号保存已读状态 |
-| E | 服务端集合点与短时二维码、报名/时间/距离校验、一次签到与中断恢复、出席名单、完整评价和照片可见性 |
+| E | 文字集合信息与短时二维码、报名/时间校验、组织者确认到场、一次签到与中断恢复、出席名单、完整评价和照片可见性 |
 
 断网时可读取当前账号的已保存快照；写操作必须由服务器确认，失败不会伪装成本地提交成功。退出清除该账号离线快照。Demo 数据不会自动导入账号后端。
 
@@ -60,7 +60,7 @@ Android Studio 的直接 Run：在项目根目录未提交的 `local.properties`
 | --- | --- | --- |
 | `-Pbackend=demo`（默认） | 原本本机 Demo | 无服务时演示旧流程 |
 | `-Pbackend=emulator` | 本机四个 Firebase 模拟器 | 本次交付的共享后端联调 |
-| `-Pbackend=firebase` | 团队正式 Firebase 项目 | 配置和部署完成后使用 |
+| `-Pbackend=firebase` | 已部署的团队 Firebase 项目 | 组员跨设备验收，见云端运行指南 |
 
 切换模式需重新构建安装；后台连接失败不会切回 Demo。模拟器默认通过 `10.0.2.2` 连接电脑。Firebase 正式构建不允许 HTTP 明文连接，不申请本地网络权限。
 
@@ -74,9 +74,11 @@ adb -s YOUR_DEVICE reverse tcp:9199 tcp:9199
 .\build-local-app.ps1 -EmulatorHost 127.0.0.1 -Install -DeviceSerial YOUR_DEVICE
 ```
 
-adb 需在 PATH 中，或使用 Android SDK 下 platform-tools/adb.exe 的完整路径。此处是真机操作说明，本轮没有两台实体手机的 GPS/相机实测记录。
+adb 需在 PATH 中，或使用 Android SDK 下 platform-tools/adb.exe 的完整路径。此处是真机操作说明，历史本地验证没有两台实体手机的相机实测记录。
 
-## 后续配置正式 Firebase 项目
+## 维护者部署参考
+
+现有 `gogether-50b7a` 已完成以下配置。普通组员只需领取 Android 配置并运行 App，不需要重新创建项目或重复部署；以下步骤供维护者配置其他环境或维护服务时参考。
 
 1. 全组共用一个 Firebase 项目，注册包名 `com.gogether.app` 的 Android 应用。
 2. 启用 Email/Password Auth、Firestore 和 Storage；Functions 和 Storage 的正式部署可能要求开通结算，由项目负责人确认。
@@ -99,7 +101,7 @@ cd ..
 - Auth UID 为唯一身份来源，客户端提供的角色、UID 或服务器时间会被拒绝。普通用户不能直接写活动、报名、公告和签到集合。
 - 关键写操作使用 Firestore 事务；最后名额和补位由服务器决定。requestId 与 UID、请求内容绑定，丢失响应可复用原 requestId 重试。
 - 私密/匿名评价通过服务端投影；其他参与者不能看到仅组织者可见的评价或照片，公开匿名评价不返回作者 UID。
-- 签到二维码仅由服务器签发并保存在私有集合，短时有效；检查报名状态、服务器时间、集合点版本和距离。客户端报告的 GPS 与模拟定位标记仍不能替代设备真实性证明，不能宣称能够抵抗被篡改客户端的定位伪造。
+- 签到二维码仅由服务器签发并保存在私有集合，短时有效；检查报名状态、当前报名轮次、服务器时间和活动/集合信息版本。当前版本已移除 GPS、距离和定位权限，组织者先确认到场再出码。
 - 本轮为课程规模实现：单活动容量上限 50、有效报名加候补上限 200；单次快照集合读取上限 1,000，超过明确拒绝，后续增长需分页。全局同步通知不适合大型生产系统。
 - 图片仅支持 JPEG/PNG/WebP，单张最大 2 MiB，评价最多 3 张。上传未提交的文件、历史请求和过期二维码未实现定期清理；云端长期运行需补生命周期策略。
 
@@ -133,6 +135,6 @@ cd D:\Projects\GoGether
 .\gradlew.bat :app:connectedDebugAndroidTest -Pbackend=emulator
 ```
 
-FirebaseBackendFlowTest 使用真实 Android SDK 注册两个不同账号，验证跨客户端刷新、问答/公告、已读状态、退出再登录及断网缓存。签到界面测试使用可控接口；扫码令牌、名额事务、照片权限由真实后端 HTTP 测试验证。完整的相机扫码与实体定位仍需现场走查。
+FirebaseBackendFlowTest 使用真实 Android SDK 注册两个不同账号，验证跨客户端刷新、问答/公告、已读状态、退出再登录及断网缓存。签到界面测试使用可控接口；扫码令牌、名额事务、照片权限由真实后端 HTTP 测试验证。完整的相机扫码仍需现场走查，当前版本不采集定位。
 
-本轮实际运行结果见 [BACKEND_VERIFICATION.md](BACKEND_VERIFICATION.md)。
+2026-11-24 的历史本地结果见 [BACKEND_VERIFICATION.md](BACKEND_VERIFICATION.md)，当前云端部署结果见 [CLOUD_DEPLOYMENT_VERIFICATION.md](CLOUD_DEPLOYMENT_VERIFICATION.md)。

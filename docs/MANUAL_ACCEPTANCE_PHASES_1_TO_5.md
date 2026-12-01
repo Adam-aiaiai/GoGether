@@ -1,5 +1,7 @@
 # GoGether 五阶段手动验收清单
 
+> 本文保留本机 Demo 的预置账号和历史场景。当前云端项目已部署，跨设备测试请使用 [云端双设备验收清单](CLOUD_ACCEPTANCE.md)，不使用下面的 Alice/Bob 预置数据。
+
 编写日期：2026-11-28（Asia/Shanghai）。适用版本：本机 `feat/member-ui-polish`，已完成第五阶段的 Demo APK。
 
 团队发布分支为 `feat/event-attendance-social-ratings`，功能基线相同。组员请先按 [拉取、运行和准备数据指南](TEAM_TESTING_GUIDE.md) 准备自己的模拟器；下文固定日期及 18/54 数量是原交付设备的记录，组员数据按准备时刻生成，以活动标题、角色和状态作为验收依据。

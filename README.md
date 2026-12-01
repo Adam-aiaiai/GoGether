@@ -4,7 +4,17 @@ Find Your People. Make It Happen.
 
 面向小型线下兴趣活动的 Android 应用。正式应用名为 **Gogether**；GitHub 仓库和克隆目录保持 **GoGether**。
 
-## 当前界面优化分支（2026-12-01）
+## 当前云端部署分支（2026-12-01）
+
+`feat/firebase-cloud-deployment` 继承下述界面优化，已部署到团队 Firebase 项目 `gogether-50b7a`。真实云端注册/登录、图片上传下载、活动与公告读写、进程重启恢复已通过单设备验证；双设备验收待组员执行。
+
+- **组员从这里开始：[云端运行指南](docs/CLOUD_TEAM_SETUP.md)**，包含领取 `google-services.json`、macOS/Windows 构建安装和排查步骤。
+- **两人分工测试：[云端双设备验收清单](docs/CLOUD_ACCEPTANCE.md)**，包含 19 项操作、预期结果及结果记录表。
+- **已测与待测范围：[部署验证记录](docs/CLOUD_DEPLOYMENT_VERIFICATION.md)**。
+
+默认构建仍为 Demo。连接团队云端需要本机 `app/google-services.json` 和 `-Pbackend=firebase`；组员无需启动本地后端。配置文件由负责人通过团队约定渠道提供，不随 Git 分支分发。下文带日期的旧版本记录保留对应历史状态，以本节链接的云端指南为当前部署入口。
+
+## 界面优化基线（2026-12-01）
 
 `design/local-ui-refresh` 基于 `fix/backend-privacy-waitlist` 的 `aef9304`，统一首页、活动详情、创建/编辑、我的活动、个人资料、通知、管理、签到和评价的页面设计。首页使用图片分类、双栏活动卡片和较轻的标题；小屏或大字号自动采用可读的单栏。
 
@@ -48,7 +58,7 @@ Find Your People. Make It Happen.
 
 A 的入口、接口和验证见 [ACCOUNT_HANDOFF](docs/ACCOUNT_HANDOFF.md)；最新职责见 [MODULE_OWNERSHIP](docs/MODULE_OWNERSHIP.md)。
 
-## 快速开始
+## 本机 Demo 快速开始
 
 1. 在 Android Studio 中打开仓库根目录，等待 Gradle Sync。
 2. 安装 Android SDK Platform 37 和 Build Tools 36.0.0；选择 Android Studio 自带 JDK 作为 Gradle JDK。
@@ -139,7 +149,7 @@ docs/                 # 架构、分工、计划与验证说明
 
 本集成分支通过共享快照保存主活动、用户资料及 C 报名数据，未退出登录时重启恢复上次选择的 Demo 用户。E 签到、反馈、草稿与图片沿用本机私有存储；普通活动经 RegistrationAttendanceBridge 读取同一份实时资格，签到投影至管理页。每台设备仍拥有独立数据。测试用户切换不是安全认证，不接受真实邮箱或密码。
 
-报名、取消、补位和通知以一次完整快照保存和发布；Mutex / LocalDataLock 只协调单进程操作。Demo 的二维码与签到记录保存在本机，跨设备同步使用 Firebase 模式；Firebase 的身份、报名、签到与重试由服务器和事务校验，配置见 [后端说明](docs/BACKEND_SETUP.md)。本次验证不部署线上服务。
+报名、取消、补位和通知以一次完整快照保存和发布；Mutex / LocalDataLock 只协调单进程操作。Demo 的二维码与签到记录保存在本机，跨设备同步使用 Firebase 模式；Firebase 的身份、报名、签到与重试由服务器和事务校验。已部署云端的配置见 [云端运行指南](docs/CLOUD_TEAM_SETUP.md)，本地服务联调见 [后端说明](docs/BACKEND_SETUP.md)。
 
 当前报名、签到、评价资格以及旧数据兼容规则见 [第一阶段规则](docs/PHASE1_ATTENDANCE.md)。扫码仅请求相机权限；不采集设备位置。容量包含组织者，截止后但开始前可取消但不补位；只有有效签到的用户才可在结束后评价。
 
