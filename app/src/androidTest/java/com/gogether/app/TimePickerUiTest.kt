@@ -46,9 +46,7 @@ class TimePickerUiTest {
     private fun tap(tag: String) {
         closeSoftKeyboard()
         compose.mainClock.advanceTimeBy(5000)
-        val node = compose.onNodeWithTag(tag)
-        if (!tag.startsWith("nav_")) node.performScrollTo()
-        node.performClick()
+        compose.appNode(tag).assertIsDisplayed().performClick()
         compose.waitForIdle()
     }
 

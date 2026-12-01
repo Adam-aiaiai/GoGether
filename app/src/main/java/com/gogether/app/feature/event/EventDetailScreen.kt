@@ -13,10 +13,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +48,7 @@ fun EventDetailScreen(
     onManage: () -> Unit,
     onCheckIn: () -> Unit,
     onQuestions: () -> Unit = {},
+    onActionAreaHeightChanged: (Int) -> Unit = {},
 ) {
     var confirmCancel by rememberSaveable { mutableStateOf(false) }
     var confirmConflict by rememberSaveable(event.id, state.currentUserId) { mutableStateOf(false) }
@@ -54,107 +62,107 @@ fun EventDetailScreen(
     val canJoin = !organizer && !active && state.currentUserId != null && event.acceptsRegistration(now)
     LaunchedEffect(canJoin) { if (!canJoin) confirmConflict = false }
 
-    Page {
-        EventHero(event)
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = RefreshDesign.Spacing.PageInset, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            EventHero(event)
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            StatusPill(event.category.label)
-            if (event.experienceRequirement == ExperienceRequirement.NONE) {
-                Text("Beginner friendly", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                StatusPill(event.category.label)
+                if (event.experienceRequirement == ExperienceRequirement.NONE) {
+                    Text("Beginner friendly", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(event.title, style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold)
+            }
+
+            DetailSection {
+                DetailFact(Icons.Outlined.DateRange, detailDate(event.startAt),
+                    "${detailClock(event.startAt)} – ${detailClock(event.endAt)}")
+                AppDivider()
+                DetailFact(Icons.Outlined.Place, event.location, event.city)
+            }
+            ParticipantsCard(event, state, containerColor = Color.White)
+
+            DetailSection {
+                Text("Before you join", style = RefreshDesign.Typography.SectionTitle)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DetailTile("Experience", event.experienceRequirement.detailLabel(), Modifier.weight(1f))
+                    DetailTile("Guidance", if (event.beginnerGuidance) "Available" else "Not provided",
+                        Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DetailTile("Equipment", event.requiredItems.takeIf { it.isNotBlank() }
+                        ?.let { "Bring: $it" } ?: "Nothing required", Modifier.weight(1f))
+                    DetailTile("Group size", "Up to ${event.capacity} people", Modifier.weight(1f))
+                }
+                if (event.spareEquipment.isNotBlank()) {
+                    DetailTile("Available to borrow", "Spare equipment: ${event.spareEquipment}",
+                        Modifier.fillMaxWidth())
+                }
+
+            }
+
+            DetailSection {
+                Text("About this event", style = RefreshDesign.Typography.SectionTitle)
+                Text(event.description, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (event.notes.isNotBlank()) {
+                    Text(event.notes, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+
+            }
+
+            DetailSection {
+                Text("Hosted by", style = RefreshDesign.Typography.SectionTitle)
+                HostRow(state.userName(event.organizerId), state.users.find { it.id == event.organizerId }?.avatarUri.orEmpty())
+            }
+
+            if (organizer || active) {
+                InfoCard("Meeting point", "${displayTime(event.meetingAt ?: event.startAt)}\n${event.meetingLocation ?: event.location}\n${event.meetingNotes}")
+            }
+            AnnouncementSection(event, state)
+            OutlinedPageActionButton(onClick = onQuestions, modifier = Modifier.fillMaxWidth().testTag("open_questions")) {
+                Text("Questions & answers (${state.questions.count { it.eventId == event.id }})")
+            }
+
+            DetailSection {
+                Text("Registration closes ${displayTime(event.registrationDeadline)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Your status: ${registration?.status?.name?.lowercase() ?: "not registered"}",
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                if (registration?.status == RegistrationStatus.WAITLISTED) {
+                    Text("Your waitlist position: ${state.waitlist(event.id)
+                        .indexOfFirst { it.userId == state.currentUserId } + 1}",
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("waitlist_position"))
+                }
+
+                if (registration?.status == RegistrationStatus.CONFIRMED &&
+                    event.status != EventStatus.CANCELLED) {
+                    PageActionButton(onClick = onCheckIn,
+                        modifier = Modifier.fillMaxWidth().testTag("open_checkin")) {
+                        Text(if (event.statusAt(now) == EventStatus.COMPLETED)
+                            "Leave feedback" else "Check-in & meeting")
+                    }
+                }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(event.title, style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold)
-            Text(event.description, style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        DetailFact("▣", detailDate(event.startAt),
-            "${detailClock(event.startAt)} – ${detailClock(event.endAt)}")
-        AppDivider()
-        DetailFact("⌖", event.location, event.city)
-        AppDivider()
-        ParticipantsCard(event, state)
-        DetailFact("♙", "$confirmed of ${event.capacity} spots taken",
-            if (state.waitlist(event.id).isEmpty()) "$remaining spots remaining"
-            else "${state.waitlist(event.id).size} people on the waitlist")
-
-        Text("Before you join", style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DetailTile("Experience", event.experienceRequirement.detailLabel(), Modifier.weight(1f))
-            DetailTile("Guidance", if (event.beginnerGuidance) "Available" else "Not provided",
-                Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DetailTile("Equipment", event.requiredItems.takeIf { it.isNotBlank() }
-                ?.let { "Bring: $it" } ?: "Nothing required", Modifier.weight(1f))
-            DetailTile("Group size", "Up to ${event.capacity} people", Modifier.weight(1f))
-        }
-        if (event.spareEquipment.isNotBlank()) {
-            DetailTile("Available to borrow", "Spare equipment: ${event.spareEquipment}",
-                Modifier.fillMaxWidth())
-        }
-
-        Text("About this event", style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold)
-        Text(event.description, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (event.notes.isNotBlank()) {
-            Text(event.notes, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        Text("Hosted by", style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold)
-        HostRow(state.userName(event.organizerId), state.users.find { it.id == event.organizerId }?.avatarUri.orEmpty())
-
-        if (organizer || active) {
-            InfoCard("Meeting point", "${displayTime(event.meetingAt ?: event.startAt)}\n${event.meetingLocation ?: event.location}\n${event.meetingNotes}")
-        }
-        AnnouncementSection(event, state)
-        PageActionButton(onClick = onQuestions, modifier = Modifier.fillMaxWidth().testTag("open_questions")) {
-            Text("Questions & answers (${state.questions.count { it.eventId == event.id }})")
-        }
-
-        AppDivider()
-        Text("Registration closes ${displayTime(event.registrationDeadline)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Your status: ${registration?.status?.name?.lowercase() ?: "not registered"}",
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        if (registration?.status == RegistrationStatus.WAITLISTED) {
-            Text("Your waitlist position: ${state.waitlist(event.id)
-                .indexOfFirst { it.userId == state.currentUserId } + 1}",
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.testTag("waitlist_position"))
-        }
-
-        EventActionArea(
-            event = event,
-            organizer = organizer,
-            active = active,
-            remaining = remaining,
-            busy = busy,
-            now = now,
-            onManage = onManage,
-            onCancel = { confirmCancel = true },
-            onJoin = { if (conflicts.isEmpty()) onJoin() else confirmConflict = true },
-        )
-
-        if (registration?.status == RegistrationStatus.CONFIRMED &&
-            event.status != EventStatus.CANCELLED) {
-            PageActionButton(onClick = onCheckIn,
-                modifier = Modifier.fillMaxWidth().testTag("open_checkin")) {
-                Text(if (event.statusAt(now) == EventStatus.COMPLETED)
-                    "Leave feedback" else "Check-in & meeting")
+        Surface(color = Color.White, shadowElevation = 4.dp,
+            modifier = Modifier.onSizeChanged { onActionAreaHeightChanged(it.height) }) {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                EventActionArea(event, organizer, active, remaining, busy, now, registration?.status, onManage,
+                    { confirmCancel = true }, { if (conflicts.isEmpty()) onJoin() else confirmConflict = true })
             }
         }
     }
-
     if (confirmConflict && canJoin) {
         SquareActionDialog(
             onDismiss = { confirmConflict = false },
@@ -226,26 +234,28 @@ fun EventDetailScreen(
 
 @Composable
 private fun EventHero(event: Event) {
-    if (event.imageUri.isNotBlank()) {
-        EventImage(event.imageUri, event.title, Modifier.fillMaxWidth().height(235.dp))
-    } else {
-        Box(Modifier.fillMaxWidth().height(190.dp)
-            .background(MaterialTheme.colorScheme.secondaryContainer, AppUi.CardShape),
-            contentAlignment = Alignment.Center) {
-            Text(event.category.symbol, style = MaterialTheme.typography.displayLarge)
-        }
+    EventCover(event, Modifier.fillMaxWidth().aspectRatio(16f / 10f))
+}
+
+@Composable
+private fun DetailSection(content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.fillMaxWidth(), shape = RefreshDesign.Shapes.Card, color = Color.White) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
     }
 }
 
 @Composable
-private fun DetailFact(icon: String, title: String, subtitle: String) {
+private fun DetailFact(icon: ImageVector, title: String, subtitle: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(icon, style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary)
+        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFFFF0E7)) {
+            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(21.dp), tint = Color(0xFFB44E2D))
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold)
+            Text(title, style = RefreshDesign.Typography.Body,
+                fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -260,7 +270,7 @@ private fun DetailTile(label: String, value: String, modifier: Modifier) {
             Text(label, style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold)
+                fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -286,34 +296,45 @@ private fun EventActionArea(
     remaining: Int,
     busy: Boolean,
     now: Long,
+    personalStatus: RegistrationStatus?,
     onManage: () -> Unit,
     onCancel: () -> Unit,
     onJoin: () -> Unit,
 ) {
     Surface(shape = AppUi.CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = Color.White,
         modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(if (remaining == 0) "Waitlist available" else "$remaining spots left",
-                    fontWeight = FontWeight.Bold)
-                Text(if (event.acceptsRegistration(now)) "Free to join"
+                Text(when {
+                    event.statusAt(now) == EventStatus.CANCELLED -> "Event cancelled"
+                    event.statusAt(now) == EventStatus.COMPLETED -> "Event ended"
+                    organizer -> "Your activity"
+                    personalStatus == RegistrationStatus.CONFIRMED -> "You're going"
+                    personalStatus == RegistrationStatus.WAITLISTED -> "On the waitlist"
+                    !event.acceptsRegistration(now) -> "Registration closed"
+                    remaining == 0 -> "Waitlist available"
+                    else -> "$remaining spots left"
+                },
+                    style = RefreshDesign.Typography.CardTitle)
+                Text(if (active && event.statusAt(now) == EventStatus.OPEN) "View your status above"
+                    else if (event.acceptsRegistration(now)) "Free to join"
                     else event.statusAt(now).name.lowercase().replaceFirstChar(Char::uppercase),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             when {
                 organizer -> Button(onClick = onManage,
-                    modifier = Modifier.testTag("manage_event")) { Text("Manage") }
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("manage_event")) { Text("Manage") }
                 active && event.status == EventStatus.OPEN && now < event.startAt ->
                     OutlinedButton(onClick = onCancel, enabled = !busy,
-                        modifier = Modifier.testTag("cancel_registration")) {
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("cancel_registration")) {
                         Text("Cancel")
                     }
                 !active && event.acceptsRegistration(now) ->
                     Button(onClick = onJoin, enabled = !busy,
-                        modifier = Modifier.testTag("join_event")) {
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("join_event")) {
                         Text(if (remaining == 0) "Join Waitlist" else "Join Event")
                     }
                 else -> Text("Registration closed", style = MaterialTheme.typography.labelMedium)

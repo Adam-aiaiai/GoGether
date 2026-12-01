@@ -36,9 +36,12 @@ fun MeetingEditor(event: Event, now: Long, busy: Boolean, save: (MeetingUpdate, 
     }
     val locationError = if (location.trim().length !in 3..150) "Use 3–150 characters for the location." else null
     val notesError = if (notes.length > 100) "Use up to 100 characters." else null
-    InfoCard("Meeting point", "${displayTime(event.meetingAt ?: event.startAt)}\n${event.meetingLocation ?: event.location}\n${event.meetingNotes}")
+    RefreshSection {
+    Text("Meeting point", style = RefreshDesign.Typography.SectionTitle)
+    Text("${displayTime(event.meetingAt ?: event.startAt)}\n${event.meetingLocation ?: event.location}\n${event.meetingNotes}",
+        style = RefreshDesign.Typography.Body, color = RefreshDesign.Colors.SecondaryText)
     if (!editing) {
-        PageActionButton(enabled = !busy && event.status == EventStatus.OPEN && now < event.endAt,
+        OutlinedPageActionButton(enabled = !busy && event.status == EventStatus.OPEN && now < event.endAt,
             modifier = Modifier.testTag("edit_meeting"), onClick = {
             val local = Instant.ofEpochMilli(event.meetingAt ?: event.startAt).atZone(ZoneId.systemDefault())
             date = local.toLocalDate().toString(); time = local.format(DateTimeFormatter.ofPattern("HH:mm"))
@@ -65,6 +68,7 @@ fun MeetingEditor(event: Event, now: Long, busy: Boolean, save: (MeetingUpdate, 
                 save(MeetingUpdate(parsed, location, notes)) { editing = false }
         }) { Text(if (busy) "Saving…" else "Save meeting information") }
         OutlinedPageActionButton(enabled = !busy, onClick = { editing = false }) { Text("Cancel editing") }
+    }
     }
     if (dateDialog) DisposableEffect(Unit) {
         val initial = LocalDate.parse(date)

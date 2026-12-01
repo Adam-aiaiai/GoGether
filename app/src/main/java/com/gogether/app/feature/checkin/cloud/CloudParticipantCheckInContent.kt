@@ -1,5 +1,8 @@
 package com.gogether.app.feature.checkin.cloud
 
+import com.gogether.app.core.ui.RefreshDesign
+import com.gogether.app.core.ui.RefreshSection
+import androidx.compose.foundation.background
 import com.gogether.app.core.ui.AppDivider
 import com.gogether.app.core.ui.AppPageHeader
 import com.gogether.app.core.ui.AppUi
@@ -103,7 +106,7 @@ internal fun CloudParticipantCheckInContent(
         else -> "$participantName, your place is confirmed. Scan the code on your organizer's phone."
     }
 
-    Column(Modifier.fillMaxSize().imePadding().testTag("cloud_participant_checkin")) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).imePadding().testTag("cloud_participant_checkin")) {
         AppPageHeader("Check in", onBack = onBack,
             backModifier = Modifier.testTag("cloud_checkin_back"), backDescription = "Back to event",
             actions = {
@@ -113,11 +116,11 @@ internal fun CloudParticipantCheckInContent(
             })
 
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(event.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            RefreshSection {
+                Text(event.title, style = RefreshDesign.Typography.SectionTitle,
                     modifier = Modifier.testTag("cloud_checkin_event"))
                 Text(checkInDate(event.startAt, "EEE, d MMM") + "  " + checkInDate(event.startAt, "HH:mm") +
                     "–" + checkInDate(event.endAt, "HH:mm"), style = MaterialTheme.typography.bodyMedium)
@@ -130,11 +133,11 @@ internal fun CloudParticipantCheckInContent(
 
             MeetingSummary(event)
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            RefreshSection {
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("cloud_checkin_loading"))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (checkedInAt != null) Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
-                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    Text(title, style = RefreshDesign.Typography.SectionTitle,
                         modifier = Modifier.testTag("cloud_participant_status"))
                 }
                 Text(explanation, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -150,7 +153,7 @@ internal fun CloudParticipantCheckInContent(
                 }
                 if (message.isNotBlank()) {
                     // Keep server errors and uncertain results visible; they must never look like a receipt.
-                    Surface(shape = AppUi.CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(shape = RefreshDesign.Shapes.Card, color = RefreshDesign.Colors.Surface) {
                         Text(message, Modifier.fillMaxWidth().padding(12.dp).testTag("cloud_attendance_message"),
                             style = MaterialTheme.typography.bodyMedium)
                     }
@@ -158,7 +161,7 @@ internal fun CloudParticipantCheckInContent(
             }
         }
 
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = RefreshDesign.Colors.Surface) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 when {
@@ -189,7 +192,7 @@ internal fun CloudParticipantCheckInContent(
 @Composable
 private fun MeetingSummary(event: Event) {
     val address = event.meetingLocation ?: event.location
-    Surface(shape = AppUi.CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = RefreshDesign.Shapes.Card, color = RefreshDesign.Colors.Surface) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Meeting point", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)

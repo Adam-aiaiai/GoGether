@@ -2,6 +2,8 @@ package com.gogether.app.feature.coordination
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,13 +37,13 @@ fun InboxContent(state: AppSnapshot, busy: Boolean, read: (String) -> Unit,
     val all = state.notifications.filter { it.userId == state.currentUserId }.sortedByDescending { it.createdAt }
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas)) {
         AppPageHeader("Notifications", onBack = back, actions = {
             IconButton(readAll, enabled = !busy && all.any { !it.isRead }, modifier = Modifier.testTag("read_all")) {
                 Icon(painterResource(R.drawable.ic_mark_all_read), "Mark all as read", Modifier.size(25.dp))
             }
         })
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             listOf("Interactions", "Activity updates").forEachIndexed { index, title ->
                 AppTextTab(title, pager.currentPage == index,
                     onClick = { scope.launch { pager.animateScrollToPage(index) } },
@@ -50,16 +53,13 @@ fun InboxContent(state: AppSnapshot, busy: Boolean, read: (String) -> Unit,
         }
         HorizontalPager(pager, Modifier.weight(1f).testTag("inbox_pager"), verticalAlignment = Alignment.Top) { page ->
             val notices = all.filter { it.isInteraction() == (page == 0) }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (notices.isEmpty()) item {
-                    Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (page == 0) "No interactions yet" else "No activity updates yet", fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold)
-                        Text(if (page == 0) "Questions, reviews and replies will appear here." else "Changes to your activities will appear here.",
-                            Modifier.padding(top = 8.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(explore) { Text("Explore activities", fontSize = 12.sp) }
-                    }
+                    RefreshEmptyState(Category.SOCIAL,
+                        if (page == 0) "No interactions yet" else "No activity updates yet",
+                        if (page == 0) "Questions, reviews and replies will appear here." else "Changes to your activities will appear here.",
+                        action = { TextButton(explore) { Text("Explore activities") } })
                 }
                 items(notices, key = { it.id }) { notification ->
                     NotificationRow(notification, state, !busy) {
@@ -84,26 +84,27 @@ private fun NotificationRow(notice: Notification, state: AppSnapshot, enabled: B
         NotificationType.EVENT_UPDATED -> "Activity updated"
         else -> "Activity update"
     }
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = open)
-        .testTag("notification_open_${notice.id}").padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.width(7.dp).padding(top = 7.dp), contentAlignment = Alignment.TopCenter) {
-            if (!notice.isRead) Box(Modifier.size(6.dp).background(Color(0xFFEF534B), CircleShape).testTag("unread_${notice.id}"))
-        }
-        if (notice.isInteraction() && notice.actorAvatarUri.isNotBlank()) ParticipantAvatar(title, notice.actorAvatarUri, Modifier.size(38.dp))
-        Column(Modifier.weight(1f).testTag("notification_${notice.id}"), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.width(8.dp))
+    Surface(onClick = open, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("notification_open_${notice.id}"),
+        shape = RefreshDesign.Shapes.Card, color = RefreshDesign.Colors.Surface) {
+        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (notice.isInteraction()) ParticipantAvatar(title, notice.actorAvatarUri, Modifier.size(40.dp))
+            else state.event(notice.eventId)?.let { EventCover(it, Modifier.size(48.dp), compact = true) }
+                ?: PreparedCategoryArtwork(Category.SOCIAL, Modifier.size(40.dp))
+            Column(Modifier.weight(1f).testTag("notification_${notice.id}").semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, Modifier.weight(1f), style = RefreshDesign.Typography.CardTitle,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (!notice.isRead) Box(Modifier.size(7.dp).background(AppUi.Primary, CircleShape).testTag("unread_${notice.id}"))
+                }
+                Text(notice.content, style = RefreshDesign.Typography.Body, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    color = RefreshDesign.Colors.SecondaryText)
+                state.event(notice.eventId)?.let { Text(it.title, style = RefreshDesign.Typography.Metadata,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, color = AppUi.OnSoftAccent) }
                 Text(java.time.Instant.ofEpochMilli(notice.createdAt).atZone(java.time.ZoneId.systemDefault())
                     .format(java.time.format.DateTimeFormatter.ofPattern("d MMM · HH:mm", java.util.Locale.ENGLISH)),
-                    fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = RefreshDesign.Typography.Metadata, color = RefreshDesign.Colors.SecondaryText)
             }
-            Text(notice.content, fontSize = 12.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            state.event(notice.eventId)?.let { Text(it.title, fontSize = 11.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, color = AppUi.OnSoftAccent) }
         }
     }
 }

@@ -128,7 +128,8 @@ class ReviewEditorNavigationTest {
         compose.onNodeWithText("Write a review").assertIsDisplayed()
         compose.onNodeWithTag("feedback_organization_5").assertDoesNotExist()
         compose.onNodeWithTag("cloud_submit_feedback").assertIsDisplayed()
-        compose.onNodeWithTag("feedback_visibility").assertIsDisplayed()
+        compose.reviewNode("feedback_visibility").assertIsDisplayed()
+        compose.onNodeWithTag("history_detail").performScrollToIndex(0)
         compose.onAllNodesWithTag("feedback_open_details").assertCountEquals(1)
         compose.onAllNodesWithText("Optional").assertCountEquals(1)
         compose.onNodeWithTag("feedback_open_details").assertTextContains("More details")
@@ -138,7 +139,9 @@ class ReviewEditorNavigationTest {
         val rating = compose.onNodeWithTag("feedback_rating_4").fetchSemanticsNode().boundsInRoot
         val comment = compose.onNodeWithTag("cloud_feedback_comment").fetchSemanticsNode().boundsInRoot
         assertTrue(entry.top >= rating.bottom && entry.bottom < comment.top)
+        compose.reviewNode("feedback_photo_0").assertIsDisplayed()
         compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("View photo 1").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("history_detail").performScrollToIndex(0)
         capture("01-write-review-phone")
         compose.onNodeWithTag("feedback_open_details").performClick()
         assertDetailsOverview()

@@ -40,12 +40,9 @@ class AbdFlowTest {
         compose.waitForIdle()
     }
     private fun click(tag: String) {
-        if (tag.startsWith("switch_") || tag == "logout") compose.onNodeWithTag("profile_account_menu").performClick()
-
         closeSoftKeyboard(); settle()
-        val node = compose.onNodeWithTag(tag)
-        if (!tag.startsWith("nav_")) runCatching { node.performScrollTo() }
-        node.performClick()
+        compose.appNode(tag).assertIsDisplayed().performClick()
+        compose.waitForIdle()
     }
     private fun text(tag: String, value: String) = compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(value)
     private fun capture(name: String) {
@@ -57,28 +54,36 @@ class AbdFlowTest {
     }
     private fun pickDate(tag: String, at: Long) {
         click(tag)
+        lateinit var picker: View
         val date = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
         onView(isAssignableFrom(DatePicker::class.java)).inRoot(isDialog()).perform(object : ViewAction {
             override fun getConstraints(): Matcher<View> = isAssignableFrom(DatePicker::class.java)
             override fun getDescription() = "select $date"
             override fun perform(controller: UiController, view: View) {
+                picker = view
                 (view as DatePicker).updateDate(date.year, date.monthValue - 1, date.dayOfMonth)
             }
         })
         onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(viewClick())
+        compose.waitUntil(5000) { !picker.isShown }
+        compose.waitForIdle()
     }
     private fun pickTime(tag: String, at: Long) {
         click(tag)
+        lateinit var picker: View
         val time = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalTime()
         onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).perform(object : ViewAction {
             override fun getConstraints(): Matcher<View> = isAssignableFrom(TimePicker::class.java)
             override fun getDescription() = "select $time"
             override fun perform(controller: UiController, view: View) {
+                picker = view
                 (view as TimePicker).hour = time.hour
                 view.minute = time.minute
             }
         })
         onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(viewClick())
+        compose.waitUntil(5000) { !picker.isShown }
+        compose.waitForIdle()
     }
 
     @Test fun bsEditorAdjustsConflictingMeetingTimeAndKeepsDsMeetingPlace() {

@@ -68,25 +68,26 @@ class ProfileAndInboxUiTest {
         val repo = FakeGogetherRepository(fixture(), { now })
         launch(repo)
         tap("nav_profile")
-        compose.onNodeWithTag("history_history-2").assertIsDisplayed()
+        compose.onNodeWithTag("history_history-2").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Waitlisted").assertDoesNotExist()
         compose.onNodeWithText("Profile", useUnmergedTree = true).assertExists() // bottom navigation only
         capture("01-profile")
         tap("profile_history_more")
+        compose.onNodeWithTag("profile_history_list").performScrollToNode(hasTestTag("history_history-3"))
         compose.onNodeWithTag("history_history-3").assertIsDisplayed()
         capture("03-activity-history")
         compose.onNodeWithContentDescription("Back").performClick()
         tap("edit_profile")
         compose.onNodeWithTag("save_profile").assertIsNotEnabled()
-        compose.onNodeWithTag("interest_OTHERS").assertIsDisplayed()
+        compose.onNodeWithTag("interest_OTHERS").performScrollTo().assertIsDisplayed()
         assertTrue(compose.onNodeWithTag("interest_OTHERS").getUnclippedBoundsInRoot().bottom <=
             compose.onNodeWithTag("nav_profile").getUnclippedBoundsInRoot().top)
         compose.onNodeWithText("Cancel").assertDoesNotExist()
         capture("02-edit-profile")
-        compose.onNodeWithTag("profile_name").performTextReplacement("Alice Park")
+        compose.onNodeWithTag("profile_name").performScrollTo().performTextReplacement("Alice Park")
         tap("profile_gender")
         tap("gender_NON_BINARY")
-        compose.onNodeWithTag("profile_signature").performTextReplacement("See you outdoors!")
+        compose.onNodeWithTag("profile_signature").performScrollTo().performTextReplacement("See you outdoors!")
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         tap("save_profile")
         compose.waitUntil(5000) { repo.state.value.currentUser?.displayName == "Alice Park" }
@@ -112,7 +113,7 @@ class ProfileAndInboxUiTest {
         compose.onNodeWithContentDescription("Close photo").performClick()
         compose.onNodeWithTag("edit_profile").assertIsDisplayed()
     }
-    @Test fun fewerInterestsAndHistoryKeepSectionPositionsFixed() {
+    @Test fun fewerInterestsAndHistoryUseOnlyTheSpaceTheyNeed() {
         val initial = fixture()
         val data = MutableStateFlow(initial)
         val local = FakeGogetherRepository(initial, { now })
@@ -126,8 +127,8 @@ class ProfileAndInboxUiTest {
                 events = initial.events.filter { !it.id.startsWith("history-") || it.id == "history-0" })
         }
         compose.waitForIdle()
-        assertEquals(before, compose.onNodeWithTag("profile_history_more").getUnclippedBoundsInRoot())
-        compose.onNodeWithTag("history_history-0").assertIsDisplayed()
+        assertTrue(compose.onNodeWithTag("profile_history_more").getUnclippedBoundsInRoot().top < before.top)
+        compose.onNodeWithTag("history_history-0").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("history_history-1").assertDoesNotExist()
         capture("07-profile-sparse")
     }

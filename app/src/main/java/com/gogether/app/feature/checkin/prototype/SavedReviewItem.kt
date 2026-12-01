@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gogether.app.core.ui.AppUi
+import com.gogether.app.core.ui.RefreshDesign
+import com.gogether.app.core.ui.RefreshSection
 import com.gogether.app.feature.profile.ParticipantAvatar
 import java.time.Instant
 import java.time.ZoneId
@@ -34,7 +36,7 @@ internal fun SavedReviewItem(authorName: String, own: Boolean, rating: Int, comm
     val submitted = Instant.ofEpochMilli(createdAt).atZone(ZoneId.systemDefault())
     val date = submitted.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH))
     val time = submitted.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH))
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    RefreshSection(modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top) {
             if (!details.anonymous) ParticipantAvatar(name, avatarUri, Modifier.size(40.dp))
@@ -52,7 +54,7 @@ internal fun SavedReviewItem(authorName: String, own: Boolean, rating: Int, comm
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Top) {
-                        Text(displayName, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                        Text(displayName, Modifier.weight(1f), style = RefreshDesign.Typography.CardTitle,
                             color = MaterialTheme.colorScheme.onSurface)
                         if (!stackDate) Text(date,
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -83,7 +85,7 @@ internal fun SavedReviewItem(authorName: String, own: Boolean, rating: Int, comm
                 }
             }
         }
-        if (comment.isNotBlank()) Text(comment, style = MaterialTheme.typography.bodyLarge,
+        if (comment.isNotBlank()) Text(comment, style = RefreshDesign.Typography.Body,
             color = MaterialTheme.colorScheme.onSurface)
         if (details.photos.isNotEmpty()) photos()
         SavedFeedbackDetails(details)

@@ -8,9 +8,19 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.res.painterResource
+import com.gogether.app.R
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,9 +33,19 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.gogether.app.core.model.*
 import com.gogether.app.core.ui.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
@@ -35,6 +55,7 @@ fun ExploreScreen(
     filter: ExploreFilter,
     now: Long,
     onFilter: (ExploreFilter) -> Unit,
+    onCreate: () -> Unit = {},
     openEvent: (String) -> Unit,
 ) {
     var filtersExpanded by rememberSaveable { mutableStateOf(false) }
@@ -44,106 +65,168 @@ fun ExploreScreen(
         filter.experienceLevels.isNotEmpty(), filter.guidanceOnly,
         filter.equipment != EquipmentFilter.ANY, filter.spareEquipmentOnly,
     ).count { it }
-
-    Page {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("HELLO, ${state.currentUser?.displayName?.uppercase()} 👋",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Find your next plan.", style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold)
-            Text("Discover activities that fit your campus life.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val focus = LocalFocusManager.current
+    val feedState = rememberLazyListState()
+    var returnIndex by rememberSaveable { mutableIntStateOf(0) }
+    var returnOffset by rememberSaveable { mutableIntStateOf(0) }
+    var restoreOnReturn by rememberSaveable { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val scope = rememberCoroutineScope()
+    // The shared scaffold changes height during detail navigation. Preserve the position
+    // before that resize, then restore it once the returning screen has resumed.
+    DisposableEffect(lifecycle, feedState) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && restoreOnReturn) {
+                restoreOnReturn = false
+                scope.launch { feedState.scrollToItem(returnIndex, returnOffset) }
+            }
         }
-
-        AppOutlinedTextField(
-            value = filter.query,
-            onValueChange = { onFilter(filter.copy(query = it)) },
-            label = { Text("Search events or locations") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            trailingIcon = {
-                IconButton(onClick = { filtersExpanded = !filtersExpanded },
-                    modifier = Modifier.testTag("toggle_filters")) {
-                    BadgedBox(badge = {
-                        if (advancedCount > 0) Badge { Text(advancedCount.toString()) }
-                    }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Filters")
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).imePadding()) {
+        val columns = if (maxWidth >= 360.dp && fontScale <= 1.25f) 2 else 1
+        LazyColumn(state = feedState, modifier = Modifier.fillMaxSize().testTag("explore_feed"),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(key = "discovery-header") {
+                Box(Modifier.clipToBounds()) {
+                    DiscoveryGlow(Modifier.matchParentSize())
+                    Column(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Hello, ${state.currentUser?.displayName.orEmpty()}",
+                                modifier = Modifier.weight(1f).padding(end = 12.dp).testTag("discovery_greeting"),
+                                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                style = RefreshDesign.Typography.Body, color = Color(0xFF65575C))
+                            Text("gogether.", color = Color(0xFFB84E2C), fontWeight = FontWeight.Bold,
+                                modifier = Modifier.testTag("discovery_brand"),
+                                style = MaterialTheme.typography.titleMedium)
+                        }
+                        Text("Your next good plan.", style = RefreshDesign.Typography.PageTitle,
+                            color = Color(0xFF332A30))
+                        Surface(shape = RefreshDesign.Shapes.Search, color = Color.White.copy(alpha = .94f),
+                            border = BorderStroke(1.dp, Color.White), shadowElevation = 3.dp) {
+                            TextField(value = filter.query, onValueChange = { onFilter(filter.copy(query = it)) },
+                                placeholder = { Text("Find an activity or place", style = RefreshDesign.Typography.Body) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    IconButton(onClick = { filtersExpanded = !filtersExpanded },
+                                        modifier = Modifier.testTag("toggle_filters")) {
+                                        BadgedBox(badge = { if (advancedCount > 0) Badge { Text(advancedCount.toString()) } }) {
+                                            Icon(painterResource(R.drawable.ic_discovery_filter), contentDescription = "Filters")
+                                        }
+                                    }
+                                }, singleLine = true, textStyle = RefreshDesign.Typography.Body,
+                                modifier = Modifier.fillMaxWidth().testTag("search"),
+                                shape = RefreshDesign.Shapes.Search,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent))
+                        }
+                        CategoryPicker(filter.categories) { onFilter(filter.copy(categories = filter.categories.toggle(it))) }
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(16.dp)
+                        .background(RefreshDesign.Colors.Canvas, RefreshDesign.Shapes.ContentTop))
+                }
+            }
+            item(key = "discovery-filters") {
+                Column(Modifier.padding(horizontal = RefreshDesign.Spacing.PageInset),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FilterRow {
+                        QuickFilterChip("Today", filter.time == EventTimeFilter.TODAY, "filter_today") {
+                            onFilter(filter.copy(time = filter.time.toggle(EventTimeFilter.TODAY)))
+                        }
+                        QuickFilterChip("Tomorrow", filter.time == EventTimeFilter.TOMORROW, "filter_tomorrow") {
+                            onFilter(filter.copy(time = filter.time.toggle(EventTimeFilter.TOMORROW)))
+                        }
+                        QuickFilterChip("This Weekend", filter.time == EventTimeFilter.THIS_WEEKEND, "filter_weekend") {
+                            onFilter(filter.copy(time = filter.time.toggle(EventTimeFilter.THIS_WEEKEND)))
+                        }
+                        QuickFilterChip("Beginner Friendly", ExperienceRequirement.NONE in filter.experienceLevels, "filter_beginner") {
+                            onFilter(filter.copy(experienceLevels = filter.experienceLevels.toggle(ExperienceRequirement.NONE)))
+                        }
+                    }
+                    if (filtersExpanded) AdvancedFilters(filter, onFilter) { filtersExpanded = false }
+                    if (filter != ExploreFilter()) {
+                        TextButton(onClick = { onFilter(ExploreFilter()) }, modifier = Modifier.testTag("clear_filters")) {
+                            Text("Clear all filters")
+                        }
                     }
                 }
-            },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("search"),
-            shape = AppUi.FieldShape,
-        )
-
-        CategoryPicker(filter.categories) { category ->
-            onFilter(filter.copy(categories = filter.categories.toggle(category)))
-        }
-
-        FilterRow {
-            QuickFilterChip("Today", filter.time == EventTimeFilter.TODAY, "filter_today") {
-                onFilter(filter.copy(time = filter.time.toggle(EventTimeFilter.TODAY)))
             }
-            QuickFilterChip("Tomorrow", filter.time == EventTimeFilter.TOMORROW, "filter_tomorrow") {
-                onFilter(filter.copy(time = filter.time.toggle(EventTimeFilter.TOMORROW)))
+            item(key = "discovery-title") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = RefreshDesign.Spacing.PageInset),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Upcoming Activities", style = RefreshDesign.Typography.SectionTitle, modifier = Modifier.weight(1f))
+                    Text("${events.size} ${if (events.size == 1) "plan" else "plans"}",
+                        style = RefreshDesign.Typography.Metadata, color = RefreshDesign.Colors.SecondaryText)
+                }
             }
-            QuickFilterChip("This Weekend", filter.time == EventTimeFilter.THIS_WEEKEND, "filter_weekend") {
-                onFilter(filter.copy(time = filter.time.toggle(EventTimeFilter.THIS_WEEKEND)))
+            if (events.isEmpty()) item(key = "discovery-empty") {
+                val hasUpcoming = state.events.any { it.status == EventStatus.OPEN && it.endAt > now }
+                Surface(Modifier.padding(horizontal = RefreshDesign.Spacing.PageInset),
+                    shape = RefreshDesign.Shapes.Card, color = Color.White) {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PreparedCategoryArtwork(Category.OUTDOOR, Modifier.size(72.dp))
+                        Text(if (hasUpcoming) "No matching activities" else "Good plans start with you.",
+                            style = MaterialTheme.typography.titleMedium)
+                        Text(if (hasUpcoming) "Try another date or interest to discover more." else
+                            "Bring a few people together for something you enjoy.", style = RefreshDesign.Typography.Body,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            color = RefreshDesign.Colors.SecondaryText)
+                        Button(onClick = if (hasUpcoming) ({ onFilter(ExploreFilter()) }) else onCreate,
+                            modifier = Modifier.testTag("explore_empty_action")) {
+                            Text(if (hasUpcoming) "Clear filters" else "Create an activity")
+                        }
+                    }
+                }
             }
-            QuickFilterChip(
-                "Beginner Friendly",
-                ExperienceRequirement.NONE in filter.experienceLevels,
-                "filter_beginner",
-            ) {
-                onFilter(filter.copy(
-                    experienceLevels = filter.experienceLevels.toggle(ExperienceRequirement.NONE)))
+            items(events.chunked(columns), key = { row -> row.joinToString("|") { it.id } }) { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = RefreshDesign.Spacing.PageInset)
+                    .testTag("discovery_row_${row.first().id}"),
+                    horizontalArrangement = Arrangement.spacedBy(RefreshDesign.Spacing.GridGap)) {
+                    row.forEach { event ->
+                        DiscoveryEventCard(event, state, now, {
+                            returnIndex = feedState.firstVisibleItemIndex
+                            returnOffset = feedState.firstVisibleItemScrollOffset
+                            restoreOnReturn = true
+                            openEvent(event.id)
+                        }, Modifier.weight(1f))
+                    }
+                    if (row.size < columns) Spacer(Modifier.weight(1f))
+                }
             }
         }
-
-        if (filtersExpanded) AdvancedFilters(filter, onFilter) { filtersExpanded = false }
-
-        if (filter != ExploreFilter()) {
-            TextButton(onClick = { onFilter(ExploreFilter()) },
-                modifier = Modifier.testTag("clear_filters")) {
-                Text("Clear all filters")
-            }
-        }
-
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Upcoming Activities", style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${events.size} ${if (events.size == 1) "activity" else "activities"}",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (events.isEmpty()) {
-            InfoCard("No matching activities",
-                "Try changing the date, interest or experience filters. You can also create your own plan.")
-        }
-        events.forEach { event -> EventCard(event, state, { openEvent(event.id) }, now) }
     }
 }
 
 @Composable
 private fun CategoryPicker(selected: Set<Category>, select: (Category) -> Unit) {
+    val cellWidth = RefreshDesign.Category.CellWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Category.entries.forEach { category ->
             val active = category in selected
-            Surface(
-                onClick = { select(category) },
-                shape = AppUi.FieldShape,
-                color = if (active) AppUi.SelectedTag
-                    else MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.widthIn(min = 62.dp)
-                    .testTag("category_${category.name.lowercase()}"),
-            ) {
-                Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(category.symbol, style = MaterialTheme.typography.headlineSmall)
-                    Text(category.label, style = MaterialTheme.typography.labelSmall,
-                        color = if (active) AppUi.SelectedTagText
-                            else MaterialTheme.colorScheme.onSurface)
+            Surface(onClick = { select(category) }, shape = RefreshDesign.Shapes.Card,
+                color = if (active) Color.White.copy(alpha = .65f) else Color.Transparent,
+                modifier = Modifier.width(cellWidth)
+                    .semantics { this.selected = active }.testTag("category_${category.name.lowercase()}")) {
+                Column(Modifier.padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(RefreshDesign.Category.LabelGap)) {
+                    Box(Modifier.size(RefreshDesign.Category.ArtworkSlot), contentAlignment = Alignment.Center) {
+                        PreparedCategoryArtwork(category)
+                    }
+                    Text(category.label, style = RefreshDesign.Typography.CategoryLabel,
+                        maxLines = 2, minLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        color = if (active) AppUi.SelectedTagText else RefreshDesign.Colors.Text)
+                    Box(Modifier.width(18.dp).height(2.dp).background(
+                        if (active) AppUi.Primary else Color.Transparent, RoundedCornerShape(1.dp)))
                 }
             }
         }

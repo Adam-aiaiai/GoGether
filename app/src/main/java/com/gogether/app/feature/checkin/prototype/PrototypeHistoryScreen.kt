@@ -1,9 +1,12 @@
 package com.gogether.app.feature.checkin.prototype
 
+import com.gogether.app.core.ui.RefreshDesign
+import com.gogether.app.core.ui.RefreshSection
 import com.gogether.app.core.ui.AppPageHeader
 import com.gogether.app.core.ui.AppFilterChip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -29,7 +32,7 @@ fun PrototypeHistoryScreen(actor: String, records: List<PrototypeHistoryEntry>, 
     var pendingOnly by rememberSaveable(actor) { mutableStateOf(false) }
     val selected = records.find { it.session.id == selectedId }
     BackHandler { if (selectedId != null) selectedId = null else back() }
-    Column(Modifier.fillMaxSize().imePadding().then(if (selected?.canReview(now) == true) Modifier else Modifier.padding(horizontal = 16.dp)).testTag("history_screen")) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).imePadding().then(if (selected?.canReview(now) == true) Modifier else Modifier.padding(horizontal = 16.dp)).testTag("history_screen")) {
         if (selected?.canReview(now) != true) AppPageHeader(when {
             selected == null -> "My records"
             selected.feedback != null -> "My review"

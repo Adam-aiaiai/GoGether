@@ -16,6 +16,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -112,13 +116,14 @@ private fun EventFormScreen(
         if (mode == FormMode.CREATE) onRetainDraft(currentCreateDraft)
     }
 
-    Page {
+    RefreshPage(Modifier.testTag("${prefix}_form")) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (!LocalPageHeaderProvided.current) Text(when (mode) {
                 FormMode.CREATE -> "Create an event"
                 FormMode.EDIT -> "Edit your event"
                 FormMode.REUSE -> "Reuse this event"
-            }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            }, style = RefreshDesign.Typography.PageTitle,
+                fontWeight = FontWeight.Bold)
             Text(when (mode) {
                 FormMode.CREATE -> "Bring people together, one plan at a time."
                 FormMode.EDIT -> "Keep participants clear on what changed."
@@ -127,28 +132,8 @@ private fun EventFormScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Event cover", style = MaterialTheme.typography.titleMedium)
-            Text("${if (imageUri.isBlank()) 0 else 1} / 1", style = MaterialTheme.typography.bodySmall)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (imageUri.isNotBlank()) {
-                AppMediaThumbnail(onPreview = { coverPreview = true }, modifier = Modifier.weight(1f),
-                    previewTag = "${prefix}_cover_preview", onRemove = { imageUri = "" },
-                    removeTag = "${prefix}_remove_image", enabled = !busy, removeDescription = "Remove cover") {
-                    EventImage(imageUri, title.ifBlank { "Event cover" }, Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp))
-                }
-            } else {
-                AppMediaAddTile({ imagePicker.launch("image/*") }, Modifier.weight(1f).testTag("${prefix}_choose_image"),
-                    enabled = !busy, description = "Add event cover")
-            }
-            Spacer(Modifier.weight(1f))
-            Spacer(Modifier.weight(1f))
-        }
-        if (imageUri.isNotBlank()) TextButton(onClick = { imagePicker.launch("image/*") }, enabled = !busy,
-            modifier = Modifier.testTag("${prefix}_choose_image")) { Text("Change cover") }
-        Text("Optional · One photo · 16:9 recommended", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        EventCoverSection(imageUri, title, busy, prefix,
+            choose = { imagePicker.launch("image/*") }, preview = { coverPreview = true }, remove = { imageUri = "" })
         if (coverPreview && imageUri.isNotBlank()) AppPhotoPreviewDialog(
             onDismiss = { coverPreview = false }, modifier = Modifier.testTag("event_cover_preview"),
         ) { imageModifier ->
@@ -156,83 +141,85 @@ private fun EventFormScreen(
                 shape = RectangleShape, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
         }
 
-        AppDivider()
-        FormSectionHeader("01", "Basics")
-        FormField("Event title", title, { title = it }, "${prefix}_title",
-            placeholder = "e.g. Friday Badminton Session")
-        Text("Category", style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Category.entries.forEach { option ->
-                AppFilterChip(category == option.name, { category = option.name },
-                    label = { Text(option.label) })
-            }
-        }
-        FormField("Description", description, { description = it }, "${prefix}_description",
-            multiline = true, placeholder = "Tell others what this event is about...")
-
-        AppDivider()
-        FormSectionHeader("02", "Date & Location")
-        DateSelectionField("Start date", startDate, { startDate = it }, "${prefix}_date")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TimeSelectionField("Start time", startTime, { startTime = it }, "${prefix}_time", Modifier.weight(1f))
-            TimeSelectionField("End time", endTime, { endTime = it }, "${prefix}_end_time", Modifier.weight(1f))
-        }
-        DateSelectionField("End date", endDate, { endDate = it }, "${prefix}_end_date")
-        FormField("Location", location, { location = it }, "${prefix}_location",
-            placeholder = "Choose a campus location")
-        FormField("City", city, { city = it }, "${prefix}_city", placeholder = "e.g. Suzhou")
-        Text("Times use ${zone.id}. Events may last up to 24 hours.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DateSelectionField("Registration deadline", deadlineDate, { deadlineDate = it },
-                "${prefix}_deadline_date", Modifier.weight(1.35f))
-            TimeSelectionField("Time", deadlineTime, { deadlineTime = it },
-                "${prefix}_deadline_time", Modifier.weight(0.65f))
-        }
-
-        if (editing && initial?.meetingAt != null) {
-            Text("Meeting time", style = MaterialTheme.typography.titleMedium)
-            Text("Adjust this too if you move the event's end time. The meeting place and notes stay unchanged.", style = MaterialTheme.typography.bodySmall)
-            DateSelectionField("Meeting date", meetingDate, { meetingDate = it }, "edit_meeting_date")
-            TimeSelectionField("Meeting time", meetingTime, { meetingTime = it }, "edit_meeting_time")
-        }
-        if (mode == FormMode.REUSE && initial?.meetingLocation != null) {
-            InfoCard("Meeting point", "${initial.meetingLocation}\nThe meeting time defaults to this new event's start time. You can adjust it in Manage event.")
-        }
-        AppDivider()
-        FormSectionHeader("03", "Participation")
-        AppOutlinedTextField(capacity, { capacity = it }, label = { Text("Maximum participants") },
-            placeholder = { Text("e.g. 6") },
-            supportingText = { Text("2–50 people, including the organizer") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
-            shape = AppUi.FieldShape,
-            modifier = Modifier.fillMaxWidth().testTag("${prefix}_capacity"))
-        Text("Experience level", style = MaterialTheme.typography.labelLarge)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            ExperienceRequirement.entries.forEach { option ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = experience == option.name,
-                        onClick = { experience = option.name })
-                    Text(option.formLabel(), style = MaterialTheme.typography.bodyMedium)
+        EventFormSection("01", "The essentials") {
+            FormField("Event title", title, { title = it }, "${prefix}_title",
+                placeholder = "e.g. Friday Badminton Session")
+            Text("Category", style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Category.entries.forEach { option ->
+                    AppFilterChip(category == option.name, { category = option.name },
+                        label = { Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            PreparedCategoryArtwork(option, Modifier.size(24.dp))
+                            Text(option.label)
+                        } }, modifier = Modifier.testTag("${prefix}_category_${option.name}"))
                 }
             }
+            FormField("Description", description, { description = it }, "${prefix}_description",
+                multiline = true, placeholder = "Tell others what this event is about...")
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Beginner guidance provided", fontWeight = FontWeight.SemiBold)
-                Text("Someone will explain or demonstrate the basics.",
-                    style = MaterialTheme.typography.bodySmall)
+        EventFormSection("02", "When & where") {
+            DateSelectionField("Start date", startDate, { startDate = it }, "${prefix}_date")
+            FormFieldPair(
+                first = { modifier -> TimeSelectionField("Start time", startTime, { startTime = it }, "${prefix}_time", modifier) },
+                second = { modifier -> TimeSelectionField("End time", endTime, { endTime = it }, "${prefix}_end_time", modifier) })
+            DateSelectionField("End date", endDate, { endDate = it }, "${prefix}_end_date")
+            FormField("Location", location, { location = it }, "${prefix}_location",
+                placeholder = "Choose a campus location")
+            FormField("City", city, { city = it }, "${prefix}_city", placeholder = "e.g. Suzhou")
+            Text("Times use ${zone.id}. Events may last up to 24 hours.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FormFieldPair( firstWeight = 1.35f, secondWeight = .65f,
+                first = { modifier -> DateSelectionField("Registration deadline", deadlineDate, { deadlineDate = it },
+                    "${prefix}_deadline_date", modifier) },
+                second = { modifier -> TimeSelectionField("Time", deadlineTime, { deadlineTime = it },
+                    "${prefix}_deadline_time", modifier) })
+
+            if (editing && initial?.meetingAt != null) {
+                Text("Meeting time", style = MaterialTheme.typography.titleMedium)
+                Text("Adjust this too if you move the event's end time. The meeting place and notes stay unchanged.", style = MaterialTheme.typography.bodySmall)
+                DateSelectionField("Meeting date", meetingDate, { meetingDate = it }, "edit_meeting_date")
+                TimeSelectionField("Meeting time", meetingTime, { meetingTime = it }, "edit_meeting_time")
             }
-            Switch(beginnerGuidance, { beginnerGuidance = it }, modifier = Modifier.testTag("${prefix}_guidance"))
+            if (mode == FormMode.REUSE && initial?.meetingLocation != null) {
+                InfoCard("Meeting point", "${initial.meetingLocation}\nThe meeting time defaults to this new event's start time. You can adjust it in Manage event.")
+            }
         }
-        FormField("Items participants need to bring", requiredItems, { requiredItems = it },
-            "${prefix}_required_items", multiline = true)
-        FormField("Spare equipment available", spareEquipment, { spareEquipment = it },
-            "${prefix}_spare_equipment", multiline = true)
-        FormField("Additional notes (optional)", notes, { notes = it }, "${prefix}_notes", multiline = true)
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("${prefix}_error")) }
+        EventFormSection("03", "Joining your activity") {
+            AppOutlinedTextField(capacity, { capacity = it }, label = { Text("Maximum participants") },
+                placeholder = { Text("e.g. 6") },
+                supportingText = { Text("2–50 people, including the organizer") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
+                shape = AppUi.FieldShape,
+                modifier = Modifier.fillMaxWidth().testTag("${prefix}_capacity"))
+            Text("Experience level", style = MaterialTheme.typography.labelLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ExperienceRequirement.entries.forEach { option ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = experience == option.name,
+                            onClick = { experience = option.name })
+                        Text(option.formLabel(), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Beginner guidance provided", fontWeight = FontWeight.SemiBold)
+                    Text("Someone will explain or demonstrate the basics.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(beginnerGuidance, { beginnerGuidance = it }, modifier = Modifier.testTag("${prefix}_guidance"))
+            }
+            FormField("Items participants need to bring", requiredItems, { requiredItems = it },
+                "${prefix}_required_items", multiline = true)
+            FormField("Spare equipment available", spareEquipment, { spareEquipment = it },
+                "${prefix}_spare_equipment", multiline = true)
+            FormField("Additional notes (optional)", notes, { notes = it }, "${prefix}_notes", multiline = true)
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("${prefix}_error").semantics { liveRegion = LiveRegionMode.Polite }) }
         PageActionButton(onClick = {
             try {
                 val missing = listOf(
@@ -285,17 +272,6 @@ private fun formatDate(epoch: Long, zone: ZoneId) = Instant.ofEpochMilli(epoch).
 
 private fun formatClock(epoch: Long, zone: ZoneId) = Instant.ofEpochMilli(epoch).atZone(zone)
     .format(DateTimeFormatter.ofPattern("HH:mm"))
-
-@Composable
-private fun FormSectionHeader(number: String, title: String) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("•", color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleLarge)
-        Text("$number / $title", style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold)
-    }
-}
 
 @Composable
 private fun FormField(
@@ -367,4 +343,76 @@ private fun ExperienceRequirement.formLabel(): String = when (this) {
     ExperienceRequirement.NONE -> "All levels welcome"
     ExperienceRequirement.BASIC -> "Some experience preferred"
     ExperienceRequirement.EXPERIENCED -> "Experienced participants only"
+}
+
+@Composable
+private fun EventFormSection(number: String, title: String, content: @Composable ColumnScope.() -> Unit) {
+    RefreshSection {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(shape = RefreshDesign.Shapes.Field, color = AppUi.SoftAccent) {
+                Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                    Text(number, style = RefreshDesign.Typography.Metadata, color = AppUi.OnSoftAccent)
+                }
+            }
+            Text(title, style = RefreshDesign.Typography.SectionTitle, modifier = Modifier.weight(1f))
+        }
+        content()
+    }
+}
+
+@Composable
+private fun FormFieldPair(firstWeight: Float = 1f, secondWeight: Float = 1f,
+    first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 300.dp || scale > 1.25f) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                first(Modifier.fillMaxWidth()); second(Modifier.fillMaxWidth())
+            }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            first(Modifier.weight(firstWeight)); second(Modifier.weight(secondWeight))
+        }
+    }
+}
+
+@Composable
+private fun EventCoverSection(imageUri: String, title: String, busy: Boolean, prefix: String,
+    choose: () -> Unit, preview: () -> Unit, remove: () -> Unit) {
+    RefreshSection {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Event cover", style = RefreshDesign.Typography.SectionTitle, modifier = Modifier.weight(1f))
+            Text("Optional", style = RefreshDesign.Typography.Metadata, color = RefreshDesign.Colors.SecondaryText)
+        }
+        if (imageUri.isBlank()) {
+            Surface(onClick = choose, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp).testTag("${prefix}_choose_image"),
+                shape = RefreshDesign.Shapes.Field, color = Color(0xFFFFF5EE)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    PreparedCategoryArtwork(Category.PHOTOGRAPHY, Modifier.size(64.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Add a cover photo", style = RefreshDesign.Typography.CardTitle)
+                        Text("Give people a feel for your activity.", style = RefreshDesign.Typography.Body,
+                            color = RefreshDesign.Colors.SecondaryText)
+                    }
+                }
+            }
+        } else {
+            Surface(onClick = preview, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                .testTag("${prefix}_cover_preview"), shape = RefreshDesign.Shapes.Field,
+                color = RefreshDesign.Colors.Canvas) {
+                Box(contentAlignment = Alignment.Center) {
+                    PreparedCategoryArtwork(Category.PHOTOGRAPHY, Modifier.size(64.dp))
+                    EventImage(imageUri, title.ifBlank { "Event cover" }, Modifier.matchParentSize(),
+                        shape = RefreshDesign.Shapes.Field)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(choose, enabled = !busy, modifier = Modifier.testTag("${prefix}_choose_image")) { Text("Change cover") }
+                TextButton(remove, enabled = !busy, modifier = Modifier.testTag("${prefix}_remove_image")) { Text("Remove cover") }
+            }
+        }
+        Text("One photo · 16:9 recommended", style = RefreshDesign.Typography.Metadata,
+            color = RefreshDesign.Colors.SecondaryText)
+    }
 }

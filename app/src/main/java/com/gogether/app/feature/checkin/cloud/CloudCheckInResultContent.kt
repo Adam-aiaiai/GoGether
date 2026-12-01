@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gogether.app.core.model.Event
 import com.gogether.app.core.ui.EventImage
+import com.gogether.app.core.ui.PreparedCategoryArtwork
+import com.gogether.app.core.ui.RefreshDesign
 
 /** Done and Back dismiss this result to E's scan entry, never to Explore. */
 @Composable
@@ -81,11 +83,11 @@ internal fun CloudCheckInResultContent(
                                 // Category stays visible if the event has no cover or its cover is unavailable.
                                 Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(AppUi.SelectedTag),
                                     contentAlignment = Alignment.Center) {
-                                    Text(event.category.symbol, fontSize = 30.sp)
+                                    PreparedCategoryArtwork(event.category, Modifier.size(44.dp))
                                     EventImage(event.imageUri, event.title, Modifier.fillMaxSize())
                                 }
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(event.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                    Text(event.title, style = RefreshDesign.Typography.CardTitle,
                                         modifier = Modifier.testTag("cloud_checkin_event"))
                                     Text("Hosted by $organizerName", style = MaterialTheme.typography.bodyMedium, color = secondaryText)
                                 }

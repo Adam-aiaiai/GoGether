@@ -1,0 +1,8 @@
+<!-- IconPark / ByteDance, Apache-2.0. Recolored; stroke adjusted for Gogether. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M10 12L4 36H16" android:fillColor="#00000000" android:strokeColor="#2D725A" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M38 12H10L16 36H44L38 12Z" android:fillColor="#56AD8A" android:strokeColor="#2D725A" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M12 18H39" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M10 12L13 24" android:fillColor="#00000000" android:strokeColor="#2D725A" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M38 12L41 24" android:fillColor="#00000000" android:strokeColor="#2D725A" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

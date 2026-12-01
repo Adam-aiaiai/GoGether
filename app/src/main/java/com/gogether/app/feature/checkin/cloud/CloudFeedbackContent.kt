@@ -14,6 +14,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import com.gogether.app.core.ui.RefreshDesign
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -91,7 +93,7 @@ internal fun CloudFeedbackContent(backend:CloudOperations,event:Event,actor:Stri
             })
         return
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas)) {
         AppPageHeader(if(own!=null) "My review" else "Event reviews",onBack={if(viewingReviews && canReview)viewingReviews=false else back()})
         Page(Modifier.weight(1f)) {
             com.gogether.app.core.ui.EventRatingOverview(event.id,ratingSummary ?: com.gogether.app.core.ui.LocalEventRatings.current[event.id])
@@ -110,7 +112,7 @@ internal fun CloudFeedbackContent(backend:CloudOperations,event:Event,actor:Stri
                 Text("Event reviews",style=MaterialTheme.typography.titleMedium)
             }
             if(reviews.isEmpty())ReviewNotice(if(own == null) "No reviews are available to you yet." else "No other reviews yet.")
-            Column(verticalArrangement = Arrangement.spacedBy(50.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 otherReviews.forEach { review ->
                     key(actor, event.id, review.string("id")){
                         CloudReviewCard(backend,review,review["own"]==true,

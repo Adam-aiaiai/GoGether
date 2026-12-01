@@ -1,8 +1,11 @@
 package com.gogether.app.feature.checkin.prototype
 
+import com.gogether.app.core.ui.RefreshDesign
+import com.gogether.app.core.ui.RefreshSection
 import com.gogether.app.core.ui.AppPageHeader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
@@ -17,7 +20,7 @@ internal fun ActivityReviewsScreen(actor: String, session: PrototypeSession, rev
     busy: Boolean, error: String, back: () -> Unit, refresh: () -> Unit) {
     val activity = LocalCheckInActivities.current.infoOrNull(session)
     BackHandler(onBack = back)
-    Column(Modifier.fillMaxSize().testTag("activity_reviews")) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).testTag("activity_reviews")) {
         AppPageHeader("Event reviews", onBack = back, actions = {
             TextButton(onClick = refresh, enabled = !busy) { Text("Refresh") }
         })
@@ -33,7 +36,7 @@ internal fun ActivityReviewsScreen(actor: String, session: PrototypeSession, rev
             TextButton(onClick = refresh, enabled = !busy) { Text("Retry") }
         } else if (!busy && reviews.isEmpty()) Text("No reviews to show yet", Modifier.padding(vertical = 24.dp))
         LazyColumn(Modifier.weight(1f).testTag("activity_reviews_list"), contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(50.dp)) {
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { activity?.sourceEventId?.let { com.gogether.app.feature.social.DeletedReviewThreads(it) } }
             itemsIndexed(reviews) { index, review ->
                 Column {

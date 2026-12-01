@@ -44,18 +44,11 @@ class MvpFlowTest {
         compose.waitForIdle()
     }
     private fun click(tag: String) {
-        if (tag.startsWith("switch_") || tag == "logout") compose.onNodeWithTag("profile_account_menu").performClick()
         awaitSnackbar()
-        compose.onNodeWithTag(tag).performClick()
+        compose.appNode(tag).assertIsDisplayed().performClick()
         compose.waitForIdle()
     }
-    private fun scrollClick(tag: String) {
-        if (tag.startsWith("switch_") || tag == "logout") compose.onNodeWithTag("profile_account_menu").performClick()
-        awaitSnackbar()
-        runCatching { compose.onNodeWithTag(tag).performScrollTo() }
-        compose.onNodeWithTag(tag).performClick()
-        compose.waitForIdle()
-    }
+    private fun scrollClick(tag: String) = click(tag)
     private fun text(tag: String, value: String) = compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(value)
 
     private fun captureDialog(name: String) {
@@ -86,10 +79,10 @@ class MvpFlowTest {
         closeSoftKeyboard()
         compose.waitForIdle()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("event_$id").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("event_$id").performScrollTo().assertIsDisplayed()
+        compose.appNode("event_$id").assertIsDisplayed()
         click("nav_my-events")
         compose.onNodeWithText("Created").performClick()
-        compose.onNodeWithTag("event_$id").performScrollTo().assertIsDisplayed()
+        compose.appNode("event_$id").assertIsDisplayed()
     }
 
     @Test fun exploreBottomNavigationReturnsFromProfile() {
@@ -97,7 +90,7 @@ class MvpFlowTest {
         click("nav_profile")
         compose.onNodeWithText("Alice").assertExists()
         click("nav_explore")
-        compose.onNodeWithText("Find your next plan.").assertExists()
+        compose.onNodeWithText("Your next good plan.").assertIsDisplayed()
         compose.onNodeWithTag("search").assertExists()
     }
 
@@ -123,7 +116,7 @@ class MvpFlowTest {
         text("organizer_filter", "Alice")
         closeSoftKeyboard()
         compose.waitForIdle()
-        compose.onNodeWithTag("event_event-1").performScrollTo().assertIsDisplayed()
+        compose.appNode("event_event-1").assertIsDisplayed()
     }
 
     @Test fun organizerReusesConfigurationAsNewEvent() {
@@ -290,7 +283,9 @@ class MvpFlowTest {
             repo.login("alice").getOrThrow(); repo.postAnnouncement("event-1","First notice").getOrThrow()
             repo.postAnnouncement("event-1","Second notice").getOrThrow(); repo.login("bob").getOrThrow()
         }
-        click("nav_my-events"); compose.onNodeWithText("Notifications · 2 unread").assertExists()
+        click("nav_my-events")
+        compose.onNode(hasText("2 unread updates") and hasAnyAncestor(hasTestTag("open_inbox")), useUnmergedTree = true)
+            .assertIsDisplayed()
         scrollClick("open_inbox"); scrollClick("inbox_activity"); scrollClick("read_all")
         compose.waitUntil(10_000) { repo.state.value.notifications.filter { it.userId=="bob" }.all { it.isRead } }
         awaitSnackbar(); compose.onNodeWithTag("read_all").assertIsNotEnabled()

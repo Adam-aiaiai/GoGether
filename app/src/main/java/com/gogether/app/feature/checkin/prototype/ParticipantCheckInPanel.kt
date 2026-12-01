@@ -1,6 +1,8 @@
 package com.gogether.app.feature.checkin.prototype
 
 import com.gogether.app.core.ui.AppDivider
+import com.gogether.app.core.ui.RefreshDesign
+import com.gogether.app.core.ui.RefreshSection
 import com.gogether.app.core.ui.AppPageHeader
 import com.gogether.app.core.ui.PageActionButton
 import android.content.ActivityNotFoundException
@@ -68,16 +70,15 @@ internal fun ParticipantCheckInPanel(actor: String, state: PrototypeUiState, now
         session == null -> "Scan to check in on arrival"
         else -> "Ready to check in"
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).testTag("participant_panel")) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).padding(horizontal = 20.dp).testTag("participant_panel")) {
         AppPageHeader("My event", horizontalInset = 20.dp, onBack = back, actions = {
             TextButton(onClick = history, modifier = Modifier.testTag("open_history")) { Text("Records") }
         })
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
             .testTag("participant_status_area"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            RefreshSection {
                 Text("Taking part", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                Text(activity?.title ?: "Choose an event", style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.testTag("participant_event_title"))
+                Text(activity?.title ?: "Choose an event", style = RefreshDesign.Typography.SectionTitle, modifier = Modifier.testTag("participant_event_title"))
                 Text("$name  " + if (confirmed) "Registered" else if (waitlisted) "Waitlisted" else "Not registered",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -103,7 +104,7 @@ internal fun ParticipantCheckInPanel(actor: String, state: PrototypeUiState, now
                     Text("${participants.size} registered", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Surface(shape = CheckInStyle.shape, color = MaterialTheme.colorScheme.surfaceContainerLow,
+            Surface(shape = CheckInStyle.shape, color = RefreshDesign.Colors.Surface,
                 modifier = Modifier.fillMaxWidth().testTag("prototype_status")) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(status, style = MaterialTheme.typography.titleMedium,

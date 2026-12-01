@@ -41,9 +41,7 @@ class UiConsistencyJourneyTest {
         }
     }
     private fun tap(tag: String) {
-        val node = compose.onNodeWithTag(tag)
-        if (!tag.startsWith("nav_")) node.performScrollTo()
-        node.performClick()
+        compose.appNode(tag).assertIsDisplayed().performClick()
         compose.waitForIdle()
     }
     private fun phone(content: @Composable () -> Unit) {

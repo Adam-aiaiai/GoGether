@@ -2,22 +2,19 @@ package com.gogether.app.feature.profile
 
 import android.content.Intent
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gogether.app.core.account.AccountMode
@@ -25,6 +22,7 @@ import com.gogether.app.core.model.*
 import com.gogether.app.core.ui.*
 import com.gogether.app.feature.checkin.prototype.PrototypeCheckInActivity
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(state: AppSnapshot, now: Long, busy: Boolean, mode: AccountMode, storageDescription: String,
     edit: () -> Unit, switchUser: (String) -> Unit, logout: () -> Unit,
@@ -32,20 +30,27 @@ fun ProfileScreen(state: AppSnapshot, now: Long, busy: Boolean, mode: AccountMod
     val user = state.currentUser ?: return
     val context = LocalContext.current
     val history = personalEvents(state, PersonalEventTab.HISTORY, now)
-    var accountMenu by remember { mutableStateOf(false) }
+    var accountMenu by remember(user.id) { mutableStateOf(false) }
     var confirmLogout by remember(user.id) { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("profile_page")) {
-        ProfilePhoto(user.coverUri.ifBlank { defaultCover(context) }, "Profile cover",
-            Modifier.fillMaxWidth().height(174.dp).testTag("profile_cover"))
-        Column(Modifier.padding(horizontal = 20.dp)) {
-            Box(Modifier.fillMaxWidth().height(58.dp)) {
-                ProfileAvatar(user, Modifier.offset(y = (-30).dp).testTag("profile_avatar"))
-                Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-                    CompactProfileAction("Edit profile", edit, Modifier.testTag("edit_profile"), !busy)
-                    Box {
-                        IconButton({ accountMenu = true }, Modifier.size(40.dp).testTag("profile_account_menu")) {
-                            Icon(Icons.Default.MoreVert, "Account options", Modifier.size(21.dp))
+    val largeText = LocalDensity.current.fontScale > 1.25f
+    RefreshPage(Modifier.testTag("profile_page")) {
+        Surface(shape = RefreshDesign.Shapes.Card, color = RefreshDesign.Colors.Surface) {
+            Column {
+                ProfilePhoto(user.coverUri.ifBlank { defaultCover(context) }, "Profile cover",
+                    Modifier.fillMaxWidth().height(136.dp).testTag("profile_cover"))
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ProfileAvatar(user, Modifier.testTag("profile_avatar"), size = 64.dp)
+                        if (largeText) Spacer(Modifier.weight(1f))
+                        else Column(Modifier.weight(1f)) {
+                            Text(user.displayName, fontSize = 23.sp, lineHeight = 28.sp,
+                                fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
+                        Box {
+                            IconButton({ accountMenu = true }, Modifier.size(48.dp).testTag("profile_account_menu")) {
+                                Icon(Icons.Default.MoreVert, "Account options", Modifier.size(22.dp))
+                            }
                         DropdownMenu(accountMenu, { accountMenu = false }) {
                             DropdownMenuItem({ Text("Privacy & reports") }, { accountMenu = false; socialSettings() }, modifier = Modifier.testTag("social_settings"))
                             if (mode == AccountMode.LOCAL_DEMO) {
@@ -60,46 +65,86 @@ fun ProfileScreen(state: AppSnapshot, now: Long, busy: Boolean, mode: AccountMod
                             DropdownMenuItem(text = { Text("Log out") }, enabled = !busy,
                                 onClick = { accountMenu = false; confirmLogout = true }, modifier = Modifier.testTag("logout"))
                         }
+                        }
                     }
-                }
-            }
-            Column(Modifier.fillMaxWidth().height(76.dp)) {
-                Text(user.displayName, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(user.signature.ifBlank { DefaultSignature }, Modifier.padding(top = 5.dp),
-                    fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val joined = state.registrations.count { it.userId == user.id && it.status == RegistrationStatus.CONFIRMED }
-                val attended = state.events.count { it.status != EventStatus.CANCELLED && it.statusAt(now) == EventStatus.COMPLETED && state.activeCheckIn(it.id, user.id) != null }
-                val created = state.events.count { it.organizerId == user.id }
-                listOf(joined to "Joined", attended to "Attended", created to "Created").forEach { (count, label) ->
-                    Surface(Modifier.weight(1f), color = ProfileGray, shape = AppUi.FieldShape) {
-                        Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$count", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                            Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (largeText) Text(user.displayName, fontSize = 23.sp, lineHeight = 28.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(user.signature.ifBlank { DefaultSignature }, style = RefreshDesign.Typography.Body,
+                        color = RefreshDesign.Colors.SecondaryText, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    OutlinedButton(edit, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("edit_profile"),
+                        enabled = !busy, shape = RefreshDesign.Shapes.Field) { Text("Edit profile") }
+                    HorizontalDivider(color = RefreshDesign.Colors.Border)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val joined = state.registrations.count { it.userId == user.id && it.status == RegistrationStatus.CONFIRMED }
+                        val attended = state.events.count { it.status != EventStatus.CANCELLED &&
+                            it.statusAt(now) == EventStatus.COMPLETED && state.activeCheckIn(it.id, user.id) != null }
+                        val created = state.events.count { it.organizerId == user.id }
+                        listOf(joined to "Joined", attended to "Attended", created to "Created").forEach { (count, label) ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("$count", style = RefreshDesign.Typography.SectionTitle)
+                                Text(label, style = RefreshDesign.Typography.Metadata,
+                                    color = RefreshDesign.Colors.SecondaryText)
+                            }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            Text("Interests", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            ProfileInterestRows(user.interests, Modifier.fillMaxWidth().height(82.dp).padding(top = 8.dp))
-            Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Activity history", Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                TextButton(moreHistory, modifier = Modifier.testTag("profile_history_more"), contentPadding = PaddingValues(0.dp)) {
-                    Text("More ›", fontSize = 12.sp)
+        }
+        RefreshSection(Modifier.testTag("profile_interests")) {
+            Text("Interests", style = RefreshDesign.Typography.SectionTitle)
+            if (user.interests.isEmpty()) {
+                Text("Open to trying something new", style = RefreshDesign.Typography.Body,
+                    color = RefreshDesign.Colors.SecondaryText)
+                TextButton(edit, enabled = !busy) { Text("Add interests") }
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Category.entries.filter { it in user.interests }.forEach { category ->
+                        Surface(shape = RefreshDesign.Shapes.Field, color = category.artworkBackground()) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                PreparedCategoryArtwork(category, Modifier.size(24.dp))
+                                Text(category.interestLabel(), style = RefreshDesign.Typography.Metadata)
+                            }
+                        }
+                    }
                 }
             }
-            repeat(3) { index ->
-                history.getOrNull(index)?.let { event -> ProfileActivityRow(event,state.eventRatings[event.id]) { openEvent(event.id) } }
-                    ?: Box(Modifier.fillMaxWidth().height(64.dp)) {
-                        if (index == 0) Text("Your past activities will appear here.", Modifier.padding(top = 14.dp),
-                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+        }
+        RefreshSection(Modifier.testTag("profile_history_section")) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Activity history", Modifier.weight(1f), style = RefreshDesign.Typography.SectionTitle)
+                TextButton(moreHistory, modifier = Modifier.testTag("profile_history_more")) { Text("View all") }
             }
-            Spacer(Modifier.height(8.dp))
+            if (history.isEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    PreparedCategoryArtwork(Category.OUTDOOR, Modifier.size(48.dp))
+                    Text("Your past activities will appear here.", Modifier.weight(1f),
+                        style = RefreshDesign.Typography.Body, color = RefreshDesign.Colors.SecondaryText)
+                }
+            } else history.take(3).forEachIndexed { index, event ->
+                if (index > 0) HorizontalDivider(color = RefreshDesign.Colors.Border)
+                Surface(onClick = { openEvent(event.id) }, color = RefreshDesign.Colors.Surface,
+                    modifier = Modifier.fillMaxWidth().testTag("history_${event.id}")) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        EventCover(event, Modifier.size(64.dp), compact = true)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(event.title, style = RefreshDesign.Typography.CardTitle,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(displayTime(event.startAt), style = RefreshDesign.Typography.Metadata,
+                                color = RefreshDesign.Colors.SecondaryText)
+                        }
+                        EventRatingBadge(state.eventRatings[event.id], event.id)
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp),
+                            tint = RefreshDesign.Colors.SecondaryText)
+                    }
+                }
+            }
         }
     }
     if (confirmLogout) ConfirmDialog("Log out?", "Your saved profile and activity records will remain available.",
@@ -107,47 +152,11 @@ fun ProfileScreen(state: AppSnapshot, now: Long, busy: Boolean, mode: AccountMod
 }
 
 @Composable
-private fun ProfileInterestRows(interests: Set<Category>, modifier: Modifier) {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier) {
-        val labels = Category.entries.filter { it in interests }.map { it.interestLabel() }
-        val available = with(density) { maxWidth.toPx() }
-        val gap = with(density) { 8.dp.toPx() }
-        fun width(label: String) = measurer.measure(AnnotatedString(label), TextStyle(fontSize = 11.sp,
-            fontWeight = FontWeight.Medium)).size.width + with(density) { 18.dp.toPx() }
-        val rows = mutableListOf(mutableListOf<String>(), mutableListOf())
-        var row = 0
-        for (label in labels) {
-            val required = rows[row].sumOf { width(it).toDouble() }.toFloat() + gap * rows[row].size + width(label)
-            if (required > available && rows[row].isNotEmpty()) row++
-            if (row > 1) break
-            rows[row].add(label)
-        }
-        var hidden = labels.size - rows.sumOf { it.size }
-        if (hidden > 0) {
-            while (rows[1].isNotEmpty() && rows[1].sumOf { width(it).toDouble() } + gap * rows[1].size + width("+$hidden") > available) {
-                rows[1].removeAt(rows[1].lastIndex); hidden++
-            }
-            rows[1].add("+$hidden")
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (labels.isEmpty()) Text("Open to trying something new", fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            rows.forEach { labelsInRow -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                labelsInRow.forEach { InterestLabel(it) }
-            } }
-        }
-    }
-}
-
-@Composable
 fun ProfileHistoryScreen(state: AppSnapshot, now: Long, openEvent: (String) -> Unit) {
     val history = personalEvents(state, PersonalEventTab.HISTORY, now)
-    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().testTag("profile_history_list"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
-        if (history.isEmpty()) item { Text("Your past activities will appear here.", Modifier.padding(vertical = 20.dp),
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).testTag("profile_history_list"),
+        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (history.isEmpty()) item { RefreshEmptyState(Category.OUTDOOR, "No past activities yet", "Your past activities will appear here.") }
         items(history.size, key = { history[it].id }) { index -> ProfileActivityRow(history[index],state.eventRatings[history[index].id]) { openEvent(history[index].id) } }
     }
 }

@@ -1,6 +1,7 @@
 package com.gogether.app.feature.checkin.prototype
 
 import com.gogether.app.core.ui.AppUi
+import com.gogether.app.core.ui.RefreshDesign
 import com.gogether.app.core.ui.OutlinedPageActionButton
 import com.gogether.app.core.ui.PageActionButton
 import com.gogether.app.core.ui.SquareActionDialog
@@ -14,16 +15,16 @@ import androidx.compose.ui.unit.dp
 /** Shared only by the check-in flow. A visual approximation of the supplied reference cards. */
 internal object CheckInStyle {
     val cornerRadius = 16.dp
-    val shape = AppUi.CardShape
+    val shape = RefreshDesign.Shapes.Card
     val sheetShape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)
 }
 
 @Composable
 internal fun CheckInInfoCard(title: String, text: String, modifier: Modifier = Modifier) {
-    Surface(modifier.fillMaxWidth(), shape = CheckInStyle.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(modifier.fillMaxWidth(), shape = CheckInStyle.shape, color = RefreshDesign.Colors.Surface) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = RefreshDesign.Typography.CardTitle)
+            Text(text, style = RefreshDesign.Typography.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

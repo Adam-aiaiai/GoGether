@@ -63,7 +63,7 @@ internal fun CloudOrganizerCheckInContent(
         !checkInReady -> "Confirm your arrival"
         else -> "Check-in open"
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas)) {
         Column(Modifier.fillMaxSize().testTag("cloud_organizer_desk")) {
             AppPageHeader("Check-in desk", onBack, actions = {
                 Box {
@@ -78,10 +78,10 @@ internal fun CloudOrganizerCheckInContent(
                     }
                 }
             })
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 20.dp)
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp)
                 .testTag("cloud_organizer_scroll")) {
                 Spacer(Modifier.height(16.dp))
-                Text(event.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(event.title, style = RefreshDesign.Typography.SectionTitle)
                 Text("${displayTime(event.startAt)}–${attendanceTime(event.endAt)}",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
@@ -92,7 +92,7 @@ internal fun CloudOrganizerCheckInContent(
                 }
                 // This slot is measured only from viewport and text scale, NEVER from visibility or code state.
                 // Keeping it mounted also preserves the outer scroll offset when hiding/showing the QR.
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 16.dp).background(RefreshDesign.Colors.Surface, RefreshDesign.Shapes.Card)) {
                     val qrSize = (maxWidth * .64f).coerceIn(176.dp, 256.dp)
                     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
                     Box(Modifier.fillMaxWidth().height(qrSize + 128.dp * fontScale).testTag("cloud_qr_slot"),
@@ -167,7 +167,7 @@ internal fun CloudOrganizerCheckInContent(
 private fun AttendancePreview(people: List<CloudAttendancePerson>, loaded: Boolean, loading: Boolean,
     error: String, onAttendance: () -> Unit) {
     val checked = people.filter { it.checkedIn }.sortedByDescending { it.checkedInAt }
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("cloud_attendance_preview")) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp).background(RefreshDesign.Colors.Surface, RefreshDesign.Shapes.Card).padding(16.dp).testTag("cloud_attendance_preview")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Attendance", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Text(if (loaded) "${checked.size} of ${people.size} checked in" else if (loading) "Loading…" else "Unavailable",

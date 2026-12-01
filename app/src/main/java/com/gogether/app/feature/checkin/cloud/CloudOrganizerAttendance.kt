@@ -1,6 +1,7 @@
 package com.gogether.app.feature.checkin.cloud
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -66,14 +67,14 @@ internal fun CloudOrganizerAttendance(
     val participants = people.filterNot { it.organizer }
     val checked = participants.count { it.checkedIn }
     val filtered = participants.filter { it.name.contains(search.trim(), ignoreCase = true) }
-    Column(Modifier.fillMaxSize().testTag("cloud_attendance_page")) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).testTag("cloud_attendance_page")) {
         AppPageHeader("Attendance", onBack, actions = {
             IconButton(onClick = onRefresh, enabled = !loading, modifier = Modifier.testTag("cloud_attendance_refresh")) {
                 Icon(Icons.Default.Refresh, "Refresh attendance", tint = AppUi.Primary)
             }
         })
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("cloud_attendance_list"),
-            contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Text(event.title, style = MaterialTheme.typography.titleMedium)
                 people.firstOrNull { it.organizer }?.let { host ->
@@ -92,7 +93,7 @@ internal fun CloudOrganizerAttendance(
                     modifier = Modifier.fillMaxWidth().testTag("cloud_attendance_search"))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("all" to "All ${participants.size}", "checked" to "Checked in $checked",
-                        "waiting" to "Not checked in ${people.size - checked}").forEach { (value, label) ->
+                        "waiting" to "Not checked in ${participants.size - checked}").forEach { (value, label) ->
                         AppFilterChip(filter == value, { filter = value }, { Text(label) },
                             Modifier.testTag("cloud_attendance_filter_$value"))
                     }
@@ -124,7 +125,7 @@ internal fun CloudOrganizerAttendance(
 
 @Composable
 private fun AttendanceRow(person: CloudAttendancePerson) {
-    Column {
+    RefreshSection {
         Row(Modifier.fillMaxWidth().testTag("cloud_attendee_${person.userId}").padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AttendanceAvatar(person, Modifier.size(44.dp))
@@ -133,6 +134,5 @@ private fun AttendanceRow(person: CloudAttendancePerson) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.widthIn(max = 104.dp))
         }
-        AppDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

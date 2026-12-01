@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
@@ -94,6 +95,8 @@ private fun SignedInApp(repository: GogetherRepository, state: AppSnapshot, auth
     val authBusy by auth.busy.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "explore"
+    var eventActionHeight by remember { mutableIntStateOf(0) }
+    val actionInset = with(LocalDensity.current) { eventActionHeight.toDp() }
     var selectedRoot by rememberSaveable { mutableStateOf("explore") }
     LaunchedEffect(route) { if (route in AppTopLevelRoutes) selectedRoot = route }
     val subpage = route.contains("{eventId}") || route == "edit-profile" || route == "notifications" || route == "profile-history" || route.startsWith("conversation/")
@@ -132,12 +135,12 @@ private fun SignedInApp(repository: GogetherRepository, state: AppSnapshot, auth
                     route.startsWith("edit") -> "Edit event"
                     route.startsWith("reuse") -> "Reuse event"
                     else -> "Event details"
-                }, onBack = { nav.popBackStack() })
+                }, onBack = { nav.popBackStack() }, softBackground = !route.startsWith("event/"))
             }
             }
         },
         bottomBar = {
-            if (!route.startsWith("check-in")) {
+            if (!route.startsWith("check-in") && !route.startsWith("event/")) {
                 AppBottomNavigation(selectedRoute = route.takeIf { it in AppTopLevelRoutes } ?: selectedRoot,
                     unreadCount = state.unreadNotificationCount,
                     onNavigate = { destination ->
@@ -152,11 +155,17 @@ private fun SignedInApp(repository: GogetherRepository, state: AppSnapshot, auth
                         }
                     })
             }
-        }, snackbarHost = { AppSnackbarHost(snackbars) },
+        }, snackbarHost = {
+            // Feedback stays above the fixed detail action, including with larger text.
+            Box(Modifier.padding(bottom = if (route.startsWith("event/")) actionInset else 0.dp)) {
+                AppSnackbarHost(snackbars)
+            }
+        },
     ) { padding ->
         CompositionLocalProvider(LocalPageHeaderProvided provides (subpage && !route.startsWith("check-in"))) {
         NavHost(navController = nav, startDestination = "explore", modifier = Modifier.padding(padding)) {
-            composable("explore") { ExploreScreen(state, events, filter, now, explore::filter) { nav.navigate("event/$it") } }
+            composable("explore") { ExploreScreen(state, events, filter, now, explore::filter,
+                onCreate = { nav.navigate("create") }) { nav.navigate("event/$it") } }
             composable("create") {
                 CreateEventScreen(eventBusy, createDraft, eventsVm::retainCreateDraft) {
                     eventsVm.create(it, clearRetainedDraft = true)
@@ -190,7 +199,8 @@ private fun SignedInApp(repository: GogetherRepository, state: AppSnapshot, auth
                 if (event == null) MissingEvent { nav.popBackStack("explore", false) }
                 else EventDetailScreen(event, state, now, registrationBusy,
                     { registration.join(id) }, { registration.cancel(id) },
-                    { nav.navigate("manage/$id") }, { nav.navigate("check-in/$id") }, { nav.navigate("questions/$id") })
+                    { nav.navigate("manage/$id") }, { nav.navigate("check-in/$id") }, { nav.navigate("questions/$id") },
+                    onActionAreaHeightChanged = { eventActionHeight = it })
             }
             composable("questions/{eventId}?questionId={questionId}", arguments = listOf(
                 navArgument("eventId") { type = NavType.StringType },

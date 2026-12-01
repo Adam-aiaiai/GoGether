@@ -45,20 +45,41 @@ class AccountEventIntegrationTest {
     }
 
     private fun click(tag: String) {
-        if (tag.startsWith("switch_") || tag == "logout") compose.onNodeWithTag("profile_account_menu").performClick()
+        if (tag.startsWith("switch_") || tag == "logout") compose.onNodeWithTag("profile_account_menu").performScrollTo().performClick()
 
         settle()
+        if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() &&
+            compose.onAllNodesWithTag("personal_events_feed").fetchSemanticsNodes().isNotEmpty()) {
+            if (tag.startsWith("event_")) {
+                compose.onNodeWithTag("personal_events_feed").performScrollToNode(hasTestTag(tag))
+            } else if (tag.startsWith("personal_tab_") || tag == "open_inbox") {
+                compose.onNodeWithTag("personal_events_feed").performScrollToIndex(0)
+            }
+        }
         runCatching { compose.onNodeWithTag(tag).performScrollTo() }; compose.onNodeWithTag(tag).performClick()
     }
 
     private fun nav(tag: String) {
         closeSoftKeyboard()
         settle()
+        // Detail destinations use Back and a fixed action instead of the root navigation bar.
+        if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithContentDescription("Back").performClick()
+        }
         compose.onNodeWithTag(tag).performClick()
     }
 
     private fun text(tag: String, value: String) {
         compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(value)
+    }
+
+    private fun confirm(action: String) {
+        // Account menu items can briefly coexist with their confirmation dialog.
+        // Match the dialog action itself, then finish its press animation.
+        compose.waitForIdle()
+        compose.onNode(hasText(action) and hasClickAction() and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed().performClick()
+        compose.waitForIdle()
     }
 
     @Test fun newProfilePublishesEditsAndFindsTheSameEventAfterDiskRestore() {
@@ -129,7 +150,7 @@ class AccountEventIntegrationTest {
         click("event_event-1")
         click("manage_event")
         click("cancel_event")
-        compose.onNodeWithText("Yes, cancel event").performClick()
+        confirm("Yes, cancel event")
         compose.waitUntil(5_000) { repo.state.value.event("event-1")?.status == EventStatus.CANCELLED }
 
         nav("nav_my-events")
@@ -149,7 +170,7 @@ class AccountEventIntegrationTest {
         compose.onNodeWithTag("event_event-1").assertDoesNotExist()
         nav("nav_profile")
         click("logout")
-        compose.onAllNodesWithText("Log out").onLast().performClick()
+        confirm("Log out")
         compose.waitUntil(5_000) { repo.state.value.currentUserId == null }
 
         val restored = FakeGogetherRepository(initial = store.load()!!, store = store).state.value

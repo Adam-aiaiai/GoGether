@@ -108,19 +108,17 @@ internal fun InterestLabel(text: String, modifier: Modifier = Modifier, selected
 
 @Composable
 internal fun ProfileActivityRow(event: Event, rating: com.gogether.app.core.model.EventRatingSummary? = null, open: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = open)
-        .testTag("history_${event.id}").padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(50.dp).clip(RoundedCornerShape(8.dp)).background(AppUi.SoftAccent), contentAlignment = Alignment.Center) {
-            if (event.imageUri.isNotBlank()) ProfilePhoto(event.imageUri, event.title, Modifier.fillMaxSize())
-            else Text(event.category.symbol, fontSize = 22.sp)
+    Surface(onClick = open, modifier = Modifier.fillMaxWidth().testTag("history_${event.id}"),
+        shape = RefreshDesign.Shapes.Card, color = RefreshDesign.Colors.Surface) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            EventCover(event, Modifier.size(64.dp), compact = true)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(event.title, style = RefreshDesign.Typography.CardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(displayTime(event.startAt), style = RefreshDesign.Typography.Metadata,
+                    color = RefreshDesign.Colors.SecondaryText)
+            }
+            EventRatingBadge(rating, event.id)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(event.title, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(displayTime(event.startAt), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        com.gogether.app.core.ui.EventRatingBadge(rating,event.id)
-        Text("›", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

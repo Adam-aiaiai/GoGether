@@ -53,7 +53,7 @@ class UiConsistencyRegressionTest {
         }, { cancelled = true }) } }
         compose.onNodeWithTag("save_profile").assertIsNotEnabled()
         capture("01-profile-unchanged")
-        compose.onNodeWithTag("interest_STUDY").performClick()
+        compose.onNodeWithTag("interest_STUDY").performScrollTo().performClick()
         compose.onNodeWithTag("save_profile").assertIsEnabled()
         capture("02-profile-changed")
         compose.onNodeWithTag("save_profile").performClick()

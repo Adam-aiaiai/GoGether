@@ -1,5 +1,7 @@
 package com.gogether.app.feature.checkin.prototype
 
+import com.gogether.app.core.ui.RefreshDesign
+import com.gogether.app.core.ui.RefreshSection
 import com.gogether.app.core.ui.AppPageHeader
 import com.gogether.app.core.ui.PageActionButton
 import androidx.compose.foundation.Image
@@ -38,7 +40,7 @@ internal fun OrganizerCheckInPanel(state: PrototypeUiState, now: Long, back: () 
             person.copy(checkedInAt = person.checkedInAt?.let { minOf(now, session.startAt) - index * 60_000L })
         }
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("organizer_panel")) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).padding(horizontal = 16.dp).testTag("organizer_panel")) {
         AppPageHeader(LocalCheckInActivities.current.infoOrNull(session)?.title ?: "Event check-in", horizontalInset = 16.dp, onBack = back, actions = {
             IconButton(onClick = { searchOpen = true }, enabled = preview ||
                 (state.attendance.session == session && state.attendance.loaded), modifier = Modifier.testTag("attendance_search_open")) {
@@ -107,7 +109,7 @@ private fun OrganizerCode(state: PrototypeUiState, now: Long, show: () -> Unit, 
         state.busy -> "Preparing code…"
         else -> state.message
     }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
+    Column(modifier.background(RefreshDesign.Colors.Surface, RefreshDesign.Shapes.Card).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, maxHeight, 280.dp)

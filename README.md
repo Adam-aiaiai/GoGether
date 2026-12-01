@@ -4,7 +4,16 @@ Find Your People. Make It Happen.
 
 面向小型线下兴趣活动的 Android 应用。正式应用名为 **Gogether**；GitHub 仓库和克隆目录保持 **GoGether**。
 
-## 当前五阶段验收分支（2026-11-28）
+## 当前界面优化分支（2026-12-01）
+
+`design/local-ui-refresh` 基于 `fix/backend-privacy-waitlist` 的 `aef9304`，统一首页、活动详情、创建/编辑、我的活动、个人资料、通知、管理、签到和评价的页面设计。首页使用图片分类、双栏活动卡片和较轻的标题；小屏或大字号自动采用可读的单栏。
+
+- [界面优化说明与组员运行步骤](docs/design/README.md)：获取此分支、准备独立图片 Demo、查看真实截图和验证范围。
+- [实际界面预览](docs/design/stage5/review.html)：克隆后直接用浏览器打开，截图随代码提供；也可以按上述说明启动本地预览服务。
+
+本轮沿用现有 Demo / Firebase 接口与业务规则。通过 258 项 JVM 测试和 284 项不同设备检查用例（完整基线加针对性复核）；云端页面使用隔离测试数据，本轮未部署或验收真实线上 Firebase 服务。以下章节保留此前的功能整合记录。
+
+## 五阶段功能验收分支（2026-11-28）
 
 `feat/event-attendance-social-ratings` 基于 `feat/member-ui-polish` 的 `10d07ac`，包含报名/签到资格与定位移除、多轮互动/黑名单/维护者举报处理、互动通知与 My Events 红点、综合评分与 History、旧数据兼容及回归修复。
 

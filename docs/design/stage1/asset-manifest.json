@@ -1,0 +1,132 @@
+[
+  {
+    "category": "sports",
+    "path": "app/src/main/res/drawable-nodpi/illustration_sports_v1.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      158,
+      130,
+      1016,
+      1137
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "transparent_fraction": 0.7239131430141251,
+    "bytes": 846099,
+    "sha256": "c586465028db2b25a9f09e049ffcad5177a1b9b4137da16c924aa136496e95b7",
+    "source": "exec-ed7876f7-45ca-4435-aa76-cbca60abbe7e.png",
+    "tool": "built-in image_gen",
+    "status": "prepared from approved design; not connected to screens"
+  },
+  {
+    "category": "study",
+    "path": "app/src/main/res/drawable-nodpi/illustration_study_v1.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      133,
+      231,
+      1114,
+      1012
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "transparent_fraction": 0.6069019329533054,
+    "bytes": 843856,
+    "sha256": "25b55ccc16a845253f3ed4f26be4c1d2377d60833b61c03cd333aee28a04d4d9",
+    "source": "exec-4e52276b-315a-4dea-a74a-4d232e08da8e.png",
+    "tool": "built-in image_gen",
+    "status": "prepared from approved design; not connected to screens"
+  },
+  {
+    "category": "social",
+    "path": "app/src/main/res/drawable-nodpi/illustration_social_v1.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      134,
+      203,
+      1084,
+      1079
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "transparent_fraction": 0.5827756283560867,
+    "bytes": 1003304,
+    "sha256": "16dc75ba82d9fb00e27f630c2635a285c43e280fea5c259168d269902af937ea",
+    "source": "exec-f8c5aa3e-23c9-4f1f-a7fd-8fad51d62bd5.png",
+    "tool": "built-in image_gen",
+    "status": "prepared from approved design; not connected to screens"
+  },
+  {
+    "category": "outdoor",
+    "path": "app/src/main/res/drawable-nodpi/illustration_outdoor_v1.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      177,
+      287,
+      1075,
+      1017
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "transparent_fraction": 0.72520152418163,
+    "bytes": 675137,
+    "sha256": "c47e3f31696b4372d93c3bf3c25e2b43068fcdd6a30231311859125270619538",
+    "source": "exec-9384d1f5-938f-4e54-b3c9-34098990febc.png",
+    "tool": "built-in image_gen",
+    "status": "prepared from approved design; not connected to screens"
+  },
+  {
+    "category": "language",
+    "path": "app/src/main/res/drawable-nodpi/illustration_language_v1.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      133,
+      209,
+      1115,
+      1081
+    ],
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "transparent_fraction": 0.6537497869656016,
+    "bytes": 775176,
+    "sha256": "cb2d687d4a7b09a93cb7a915bc36f1501f3e5b647b1ec56c7e29a4dce2a27249",
+    "source": "exec-18ebbfde-9126-4c65-a183-2ad9cf0bb0f2.png",
+    "tool": "built-in image_gen",
+    "status": "prepared from approved design; not connected to screens"
+  }
+]

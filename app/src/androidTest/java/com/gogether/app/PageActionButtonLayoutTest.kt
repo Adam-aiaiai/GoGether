@@ -70,8 +70,15 @@ class PageActionButtonLayoutTest {
 
             compose.runOnIdle { screen = 2 }
             val inbox = compose.onNodeWithTag("open_inbox").performScrollTo()
-            assertReferenceSizeAndCenter(inbox, pageWidth)
-            assertEquals(doneBounds.width, inbox.fetchSemanticsNode().boundsInRoot.width, 1f)
+            // Notifications now use an entry card inside the page's 16 dp margins.
+            inbox.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            // Forced tablet sizes can round each inset to the nearest physical pixel.
+            val viewport = compose.onRoot().fetchSemanticsNode().boundsInRoot
+            val insetBounds = inbox.getUnclippedBoundsInRoot()
+            assertEquals(pageWidth - 32f, (insetBounds.right - insetBounds.left).value,
+                2f * pageWidth / viewport.width)
+            val inboxBounds = inbox.fetchSemanticsNode().boundsInRoot
+            assertEquals(compose.onRoot().fetchSemanticsNode().boundsInRoot.center.x, inboxBounds.center.x, 1f)
         }
     }
 
@@ -98,7 +105,7 @@ class PageActionButtonLayoutTest {
         for (pageWidth in listOf(360, 840)) {
             compose.runOnIdle { width = pageWidth }
             assertReferenceSizeAndCenter(compose.onNodeWithTag("open_questions").performScrollTo(), pageWidth)
-            val join = compose.onNodeWithTag("join_event").performScrollTo().assertIsDisplayed()
+            val join = compose.onNodeWithTag("join_event").assertIsDisplayed()
             join.assertTextContains("Join Event")
             val buttonBounds = join.fetchSemanticsNode().boundsInRoot
             val rootBounds = compose.onRoot().fetchSemanticsNode().boundsInRoot
@@ -106,7 +113,7 @@ class PageActionButtonLayoutTest {
             assertTrue(buttonBounds.width < rootBounds.width / 2)
             capture("${pageWidth}-join-event-unchanged")
             compose.runOnIdle { comparePreviousWidth = true }
-            val before = join.performScrollTo().fetchSemanticsNode().boundsInRoot
+            val before = join.fetchSemanticsNode().boundsInRoot
             assertEquals(before.width, buttonBounds.width, 1f)
             assertEquals(before.height, buttonBounds.height, 1f)
             assertEquals(before.center.x, buttonBounds.center.x, 1f)

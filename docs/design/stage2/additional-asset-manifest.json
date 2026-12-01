@@ -1,0 +1,66 @@
+[
+  {
+    "category": "photography",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      194,
+      280,
+      1051,
+      1003
+    ],
+    "path": "app/src/main/res/drawable-nodpi/illustration_photography_v1.png",
+    "sha256": "27d7f334ea6b0bce9b80ff66c04bb387125e7758003d0ccecf66be7c89222d93",
+    "source": "exec-266a830d-756e-4e23-8c96-224cdb1a8d90.png"
+  },
+  {
+    "category": "board_games",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      209,
+      213,
+      1037,
+      1052
+    ],
+    "path": "app/src/main/res/drawable-nodpi/illustration_board_games_v1.png",
+    "sha256": "bc0758c0c09e219340cc83025c11ee72c0de1938714f1e139b5059988e173301",
+    "source": "exec-d175a384-fdd1-4c83-b4c5-a7a8525d8089.png"
+  },
+  {
+    "category": "reading",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      187,
+      233,
+      1008,
+      1048
+    ],
+    "path": "app/src/main/res/drawable-nodpi/illustration_reading_v1.png",
+    "sha256": "b3ef76b4cb855f29fe6b7a823088456a52fa2ce82d0f0dcf227fb2f296cf1333",
+    "source": "exec-5799ec2d-f940-4f25-ba41-9c3ed75c182f.png"
+  },
+  {
+    "category": "others",
+    "size": [
+      1254,
+      1254
+    ],
+    "solid_bounds": [
+      228,
+      263,
+      1009,
+      1013
+    ],
+    "path": "app/src/main/res/drawable-nodpi/illustration_others_v1.png",
+    "sha256": "762f3a6073b1b041b86a7222255d0e9a3495a11c225291011c854061ea276d7f",
+    "source": "exec-9ca0a846-0ba7-45a9-ba2d-7853b91869e2.png"
+  }
+]

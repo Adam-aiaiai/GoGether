@@ -59,6 +59,10 @@ class QuestionsPresentationTest {
         }
     }
     private fun tap(tag: String) {
+        if (tag.startsWith("event_") && compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() &&
+            compose.onAllNodesWithTag("personal_events_feed").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("personal_events_feed").performScrollToNode(hasTestTag(tag))
+        }
         val node = compose.onNodeWithTag(tag)
         runCatching { node.performScrollTo() }
         node.performClick()

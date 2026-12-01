@@ -49,7 +49,7 @@ class AttendanceEntryNavigationTest {
         compose.setContent { GogetherTheme { GogetherApp(repo) } }
         compose.onNodeWithTag("nav_profile").performClick()
         compose.onNodeWithTag("history_event-1").performScrollTo().performClick()
-        compose.onNodeWithTag("manage_event").performScrollTo().performClick()
+        compose.onNodeWithTag("manage_event").assertIsDisplayed().performClick()
         compose.onNodeWithTag("manage_attendance").performScrollTo().performClick()
     }
 

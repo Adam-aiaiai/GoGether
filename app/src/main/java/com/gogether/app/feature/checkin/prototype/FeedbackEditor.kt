@@ -2,6 +2,11 @@ package com.gogether.app.feature.checkin.prototype
 
 import com.gogether.app.core.ui.AppDivider
 import com.gogether.app.core.ui.AppUi
+import com.gogether.app.core.ui.RefreshDesign
+import com.gogether.app.core.ui.RefreshSection
+import com.gogether.app.core.ui.PreparedCategoryArtwork
+import com.gogether.app.core.model.Category
+import androidx.compose.ui.platform.LocalDensity
 import com.gogether.app.core.ui.pageHeaderBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -74,14 +79,14 @@ internal fun FeedbackEditor(scopeKey: String, summary: ReviewEventSummary, draft
     fun changeDetail(change: (FeedbackDetails) -> FeedbackDetails) = update(draft.copy(details = change(draft.details)))
     BackHandler(enabled = details || privacy) { if (privacy) privacy = false else leaveDetails() }
 
-    Column(modifier.fillMaxSize().imePadding().background(Color.White).testTag("feedback_editor")) {
+    Column(modifier.fillMaxSize().imePadding().background(RefreshDesign.Colors.Canvas).testTag("feedback_editor")) {
         Row(Modifier.fillMaxWidth().height(AppUi.PageHeaderHeight).pageHeaderBackground()
             .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (details) leaveDetails() else back() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
             }
             Text(if (details) "Review details" else "Write a review", Modifier.weight(1f),
-                fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.testTag("feedback_more")) {
@@ -101,12 +106,12 @@ internal fun FeedbackEditor(scopeKey: String, summary: ReviewEventSummary, draft
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().testTag("history_detail"),
                 state = if (details) detailScroll else mainScroll,
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "summary") { ReviewSummary(summary) }
                 if (details) {
                     item(key = "dimensions") {
-                        Column(Modifier.testTag("feedback_ratings_section")) {
+                        RefreshSection(Modifier.testTag("feedback_ratings_section")) {
                             SectionLabel("Specific ratings", "Optional")
                             FeedbackDimension("Organization", "organization", draft.details.organization, busy) { score -> changeDetail { it.copy(organization = score) } }
                             AppDivider(color = ReviewDivider)
@@ -117,7 +122,7 @@ internal fun FeedbackEditor(scopeKey: String, summary: ReviewEventSummary, draft
                         }
                     }
                     item(key = "positive") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        RefreshSection {
                             FeedbackTags(false, draft.details.tags, busy) { id ->
                                 changeDetail { it.copy(tags = if (id in it.tags) it.tags - id else it.tags + id) }
                             }
@@ -130,7 +135,7 @@ internal fun FeedbackEditor(scopeKey: String, summary: ReviewEventSummary, draft
                         }
                     }
                     item(key = "improvement") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        RefreshSection {
                             FeedbackTags(true, draft.details.tags, busy) { id ->
                                 changeDetail { it.copy(tags = if (id in it.tags) it.tags - id else it.tags + id) }
                             }
@@ -143,24 +148,33 @@ internal fun FeedbackEditor(scopeKey: String, summary: ReviewEventSummary, draft
                     }
                 } else {
                     item(key = "overall") {
-                        SectionLabel("How was the activity?")
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RatingStars("Overall rating", "rating", draft.rating, busy, Modifier.width(200.dp)) { update(draft.copy(rating = it)) }
-                            Text(reviewRatingLabel(draft.rating), Modifier.padding(start = 8.dp).testTag("feedback_rating_label"),
-                                fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        RefreshSection {
+                            SectionLabel("How was the activity?")
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val largeText = LocalDensity.current.fontScale > 1.2f
+                                if (maxWidth < 340.dp || largeText) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    RatingStars("Overall rating", "rating", draft.rating, busy, Modifier.fillMaxWidth()) { update(draft.copy(rating = it)) }
+                                    Text(reviewRatingLabel(draft.rating), Modifier.testTag("feedback_rating_label"),
+                                        style = RefreshDesign.Typography.Body, color = RefreshDesign.Colors.SecondaryText)
+                                } else Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RatingStars("Overall rating", "rating", draft.rating, busy, Modifier.width(240.dp)) { update(draft.copy(rating = it)) }
+                                    Text(reviewRatingLabel(draft.rating), Modifier.padding(start = 8.dp).testTag("feedback_rating_label"),
+                                        style = RefreshDesign.Typography.Body, color = RefreshDesign.Colors.SecondaryText)
+                                }
+                            }
                         }
                     }
                     item { OptionalReviewRow("More details", "Optional", "feedback_open_details", !busy, ::openDetails) }
-                    item(key = "comment") {
+                    item(key = "comment") { RefreshSection {
                         SectionLabel("Your experience")
                         AppCommentField(draft.comment, { update(draft.copy(comment = it)) }, enabled = !busy,
                             placeholder = { Text("What did you enjoy? What could be better?") },
                             minLines = 2, maxLines = 5,
                             modifier = Modifier.fillMaxWidth().testTag(commentTag))
                     }
-                    item(key = "photos") { photos() }
-                    item(key = "privacy") {
-                        AppDivider(color = ReviewDivider)
+                    }
+                    item(key = "photos") { RefreshSection { photos() } }
+                    item(key = "privacy") { RefreshSection {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(if (allowAnonymous) "Post anonymously" else "Organizer reviews use your name", Modifier.weight(1f), fontSize = 16.sp)
                             Switch(draft.details.anonymous, { value -> changeDetail { it.copy(anonymous = value) } }, enabled = !busy && allowAnonymous,
@@ -168,11 +182,11 @@ internal fun FeedbackEditor(scopeKey: String, summary: ReviewEventSummary, draft
                         }
                         OptionalReviewRow("Visible to", if (draft.details.visibility == FeedbackVisibility.PUBLIC) "Public" else "Organizer only",
                             "feedback_visibility", !busy, { privacy = true }, shield = true)
-                    }
+                    } }
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+        Column(Modifier.fillMaxWidth().background(RefreshDesign.Colors.Surface).padding(horizontal = 20.dp, vertical = 10.dp)) {
             AppDivider(color = ReviewDivider)
             if (message.isNotBlank()) Text(message, Modifier.padding(top = 6.dp).testTag("feedback_message"),
                 color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -232,14 +246,14 @@ private val ReviewDivider = Color(0xFFE6E6E9)
 
 @Composable
 private fun ReviewSummary(summary: ReviewEventSummary) {
-    Column {
-        Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    RefreshSection {
+        Row(Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFF2F3F5)), contentAlignment = Alignment.Center) {
-                if (summary.symbol.isNotBlank()) Text(summary.symbol, fontSize = 28.sp)
+                PreparedCategoryArtwork(Category.entries.firstOrNull { it.symbol == summary.symbol } ?: Category.OTHERS, Modifier.size(44.dp))
                 EventImage(summary.imageUri.orEmpty(), summary.title, Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(summary.title, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(summary.title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("${summary.organizer} / ${SimpleDateFormat("d MMM, HH:mm", Locale.ENGLISH).format(Date(summary.startAt))}",
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -250,7 +264,7 @@ private fun ReviewSummary(summary: ReviewEventSummary) {
 @Composable
 internal fun SectionLabel(label: String, trailing: String = "") {
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(label, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
         if (trailing.isNotEmpty()) Text(trailing, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -258,7 +272,7 @@ internal fun SectionLabel(label: String, trailing: String = "") {
 @Composable
 private fun OptionalReviewRow(label: String, value: String, tag: String, enabled: Boolean, click: () -> Unit, shield: Boolean = false) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFFF5F5F7))
-        .clickable(enabled = enabled, onClick = click).testTag(tag).heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+        .clickable(enabled = enabled, onClick = click).testTag(tag).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (shield) Canvas(Modifier.size(20.dp)) {
             val outline = Path().apply {

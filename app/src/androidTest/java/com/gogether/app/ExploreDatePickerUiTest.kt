@@ -54,7 +54,7 @@ class ExploreDatePickerUiTest {
 
     private fun tap(tag: String) {
         closeSoftKeyboard()
-        compose.onNodeWithTag(tag).performScrollTo().performTouchInput { click() }
+        compose.appNode(tag).assertIsDisplayed().performTouchInput { click() }
         compose.waitForIdle()
     }
     private fun dateAction(description: String, action: (DatePicker) -> Unit) {
@@ -106,9 +106,10 @@ class ExploreDatePickerUiTest {
         compose.onNodeWithTag("custom_end_date").assertTextContains(to.toString())
         dateRowScreenshot("04-selected-range")
         tap("hide_filters")
-        compose.waitUntil(5000) { compose.onAllNodesWithText("2 activities").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("event_event-2").assertExists()
-        compose.onNodeWithTag("event_event-3").assertExists()
+        compose.onNodeWithTag("explore_feed").performScrollToNode(hasText("2 plans"))
+        compose.onNodeWithText("2 plans").assertIsDisplayed()
+        compose.appNode("event_event-2").assertIsDisplayed()
+        compose.appNode("event_event-3").assertIsDisplayed()
         compose.onNodeWithTag("event_event-1").assertDoesNotExist()
         compose.onNodeWithTag("event_event-4").assertDoesNotExist()
         compose.onNodeWithTag("event_event-2").performScrollTo(); capture("05-filtered-results")
@@ -123,8 +124,9 @@ class ExploreDatePickerUiTest {
         compose.onNodeWithTag("custom_start_date").assertTextContains("Select date")
         compose.onNodeWithTag("custom_end_date").assertTextContains(to.toString())
         tap("hide_filters")
-        compose.waitUntil(5000) { compose.onAllNodesWithText("3 activities").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("event_event-1").assertExists()
+        compose.onNodeWithTag("explore_feed").performScrollToNode(hasText("3 plans"))
+        compose.onNodeWithText("3 plans").assertIsDisplayed()
+        compose.appNode("event_event-1").assertIsDisplayed()
         tap("clear_filters")
         tap("toggle_filters"); tap("date_custom")
         compose.onNodeWithTag("custom_start_date").assertTextContains("Select date")

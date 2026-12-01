@@ -30,7 +30,7 @@ class RegistrationConflictUiTest {
                 }), now, false, { joins++ }, {}, {}, {})
             }
         }
-        compose.onNodeWithTag("join_event").performScrollTo().performClick()
+        compose.onNodeWithTag("join_event").assertIsDisplayed().performClick()
     }
 
     @Test fun warningCanBeDismissedAndRequiresExplicitConfirmation() {

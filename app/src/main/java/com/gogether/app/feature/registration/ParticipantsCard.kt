@@ -49,7 +49,8 @@ private val AvatarColors = listOf(
 
 /** Uses confirmed registrations only, so a waitlist entry never looks like a secured place. */
 @Composable
-fun ParticipantsCard(event: Event, state: AppSnapshot, modifier: Modifier = Modifier) {
+fun ParticipantsCard(event: Event, state: AppSnapshot, modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow) {
     val participants = state.confirmed(event.id).sortedBy { it.queueOrder }
     var expanded by rememberSaveable(event.id) { mutableStateOf(false) }
     val transition = updateTransition(expanded, label = "participants")
@@ -83,7 +84,7 @@ fun ParticipantsCard(event: Event, state: AppSnapshot, modifier: Modifier = Modi
     Surface(
         modifier = modifier.fillMaxWidth().testTag("participants_card"),
         shape = AppUi.CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = containerColor,
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

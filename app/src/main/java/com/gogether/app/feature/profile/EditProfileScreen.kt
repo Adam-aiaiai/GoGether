@@ -27,6 +27,7 @@ import com.gogether.app.core.ui.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditProfileScreen(user: User, busy: Boolean, save: (ProfileUpdate) -> Unit, back: () -> Unit) {
     var name by rememberSaveable(user.id) { mutableStateOf(user.displayName) }
@@ -63,72 +64,81 @@ fun EditProfileScreen(user: User, busy: Boolean, save: (ProfileUpdate) -> Unit, 
         user.gender, user.showGender, user.signature)
     val error = runCatching { AccountRules.name(name) }.exceptionOrNull()?.message
     val enabled = !busy && !importing
-    Column(Modifier.fillMaxSize().imePadding().testTag("edit_profile_page")) {
-        Row(Modifier.fillMaxWidth().height(56.dp).background(Color.White).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            AppBackButton(back, Modifier.testTag("edit_profile_back"))
-            Spacer(Modifier.weight(1f))
+    Column(Modifier.fillMaxSize().imePadding().background(RefreshDesign.Colors.Canvas).testTag("edit_profile_page")) {
+        AppPageHeader("Edit profile", onBack = back, backModifier = Modifier.testTag("edit_profile_back"), actions = {
             CompactProfileAction(if (busy) "Saving…" else "Save", { save(draft) },
-                Modifier.padding(end = 8.dp).testTag("save_profile"), enabled && draft != original && error == null)
-        }
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(200.dp)) {
-                ProfilePhoto(cover.ifBlank { defaultCover(context) }, "Profile cover",
-                    Modifier.fillMaxSize().testTag("edit_profile_cover"))
-                Surface(Modifier.align(Alignment.TopEnd).padding(12.dp), color = Color.White.copy(alpha = .94f),
-                    shape = AppUi.TagShape) {
-                    TextButton({ choosingCover = true; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        enabled = enabled, modifier = Modifier.testTag("change_cover")) {
-                        Text("Change cover", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-            }
-            Box(Modifier.fillMaxWidth().height(64.dp)) {
-                ProfileAvatar(user.copy(displayName = name, avatarUri = avatar, gender = Gender.valueOf(gender), showGender = showGender),
-                    Modifier.align(Alignment.TopCenter).offset(y = (-38).dp).testTag("edit_profile_avatar"))
-                TextButton({ choosingCover = false; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    enabled = enabled, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 10.dp).testTag("change_avatar"),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Icon(Icons.Default.Edit, null, Modifier.size(13.dp)); Spacer(Modifier.width(5.dp))
-                    Text(if (importing) "Opening photo…" else "Change photo", fontSize = 11.sp)
-                }
-            }
-            Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                imageError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                AppOutlinedTextField(name, { name = it }, enabled = enabled, singleLine = true,
-                    label = { Text("Nickname", fontSize = 12.sp) }, isError = error != null,
-                    textStyle = TextStyle(fontSize = 14.sp),
-                    modifier = Modifier.fillMaxWidth().testTag("profile_name"))
-                if (error != null) Text(error, fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(.43f)) {
-                        AppOutlinedPickerField("Gender", Gender.valueOf(gender).label, "gender", Modifier.fillMaxWidth().testTag("profile_gender"),
-                            enabled = enabled, textStyle = TextStyle(fontSize = 12.sp), onClick = { genderMenu = true })
-                        DropdownMenu(genderMenu, { genderMenu = false }) {
-                            Gender.entries.forEach { option -> DropdownMenuItem(text = { Text(option.label, fontSize = 13.sp) },
-                                onClick = { gender = option.name; if (option == Gender.UNDISCLOSED) showGender = false; genderMenu = false },
-                                modifier = Modifier.testTag("gender_${option.name}")) }
+                Modifier.padding(end = 16.dp).testTag("save_profile"), enabled && draft != original && error == null)
+        })
+        RefreshPage(Modifier.weight(1f)) {
+            Surface(shape = RefreshDesign.Shapes.Card, color = RefreshDesign.Colors.Surface) {
+                Column {
+                    Box(Modifier.fillMaxWidth().height(160.dp)) {
+                        ProfilePhoto(cover.ifBlank { defaultCover(context) }, "Profile cover",
+                            Modifier.fillMaxSize().testTag("edit_profile_cover"))
+                        Surface(Modifier.align(Alignment.BottomEnd).padding(12.dp), color = Color.White.copy(alpha = .96f),
+                            shape = RefreshDesign.Shapes.Chip) {
+                            TextButton({ choosingCover = true; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                enabled = enabled, modifier = Modifier.testTag("change_cover")) {
+                                Text("Change cover", style = RefreshDesign.Typography.Metadata)
+                            }
                         }
                     }
-                    Row(Modifier.weight(.57f), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Show on profile", fontSize = 11.sp, maxLines = 1)
-                        Switch(showGender, { showGender = it }, enabled = enabled && gender != Gender.UNDISCLOSED.name,
-                            modifier = Modifier.testTag("profile_gender_visible"))
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ProfileAvatar(user.copy(displayName = name, avatarUri = avatar, gender = Gender.valueOf(gender), showGender = showGender),
+                            Modifier.testTag("edit_profile_avatar"), size = 64.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text("Your photo", style = RefreshDesign.Typography.CardTitle)
+                            TextButton({ choosingCover = false; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                enabled = enabled, modifier = Modifier.testTag("change_avatar"),
+                                contentPadding = PaddingValues(horizontal = 0.dp)) {
+                                Icon(Icons.Default.Edit, null, Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (importing) "Opening photo…" else "Change photo", style = RefreshDesign.Typography.Metadata)
+                            }
+                        }
                     }
                 }
-                Text("Signature", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+            imageError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            RefreshSection {
+                Text("About you", style = RefreshDesign.Typography.SectionTitle)
+                AppOutlinedTextField(name, { name = it }, enabled = enabled, singleLine = true,
+                    label = { Text("Nickname") }, isError = error != null,
+                    textStyle = RefreshDesign.Typography.Body,
+                    modifier = Modifier.fillMaxWidth().testTag("profile_name"))
+                error?.let { Text(it, style = RefreshDesign.Typography.Metadata, color = MaterialTheme.colorScheme.error) }
+                Box {
+                    AppOutlinedPickerField("Gender", Gender.valueOf(gender).label, "gender", Modifier.fillMaxWidth().testTag("profile_gender"),
+                        enabled = enabled, textStyle = RefreshDesign.Typography.Body, onClick = { genderMenu = true })
+                    DropdownMenu(genderMenu, { genderMenu = false }) {
+                        Gender.entries.forEach { option -> DropdownMenuItem(text = { Text(option.label) },
+                            onClick = { gender = option.name; if (option == Gender.UNDISCLOSED) showGender = false; genderMenu = false },
+                            modifier = Modifier.testTag("gender_${option.name}")) }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Show on profile", Modifier.weight(1f), style = RefreshDesign.Typography.Body)
+                    Switch(showGender, { showGender = it }, enabled = enabled && gender != Gender.UNDISCLOSED.name,
+                        modifier = Modifier.testTag("profile_gender_visible"))
+                }
+                Text("Signature", style = RefreshDesign.Typography.CardTitle)
                 AppCommentField(signature, { signature = it }, enabled = enabled,
-                    textStyle = TextStyle(fontSize = 13.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurface),
-                    minLines = 2, maxLines = 2,
-                    placeholder = { Text(DefaultSignature) },
+                    textStyle = RefreshDesign.Typography.Body,
+                    minLines = 2, maxLines = 4, placeholder = { Text(DefaultSignature) },
                     modifier = Modifier.fillMaxWidth().testTag("profile_signature"))
-                Text("Your interests", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Category.entries.chunked(3).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        row.forEach { category -> InterestLabel(category.interestLabel(),
-                            Modifier.weight(1f).testTag("interest_${category.name}"), category.name in interests,
-                            onClick = if (enabled) ({ interests = if (category.name in interests) interests - category.name else interests + category.name }) else null) }
+            }
+            RefreshSection {
+                Text("Your interests", style = RefreshDesign.Typography.SectionTitle)
+                Text("Choose what you enjoy doing together.", style = RefreshDesign.Typography.Body,
+                    color = RefreshDesign.Colors.SecondaryText)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Category.entries.forEach { category ->
+                        AppFilterChip(category.name in interests,
+                            { interests = if (category.name in interests) interests - category.name else interests + category.name },
+                            label = { CategoryArtworkLabel(category) }, enabled = enabled,
+                            modifier = Modifier.testTag("interest_${category.name}"))
                     }
                 }
             }

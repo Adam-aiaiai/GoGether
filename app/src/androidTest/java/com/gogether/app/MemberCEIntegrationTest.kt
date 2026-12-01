@@ -57,7 +57,7 @@ class MemberCEIntegrationTest {
         compose.onNodeWithTag("demo_checkin").assertDoesNotExist()
         compose.onNodeWithTag("participant_panel").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithTag("nav_my-events").performClick()
+        compose.appNode("nav_my-events").assertIsDisplayed().performClick()
         compose.onNodeWithTag("participation_event-1").performScrollTo()
             .assertTextContains("Checked in", substring = true)
     }
@@ -73,7 +73,7 @@ class MemberCEIntegrationTest {
         compose.onNodeWithTag("participants_toggle").performScrollTo().performClick()
         compose.onNodeWithTag("participant_name_bob", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("participant_name_emma", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("manage_event").performScrollTo().performClick()
+        compose.onNodeWithTag("manage_event").assertIsDisplayed().performClick()
         compose.onNodeWithText("1 participants checked in", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("manage_attendance").performScrollTo().performClick()
         compose.onNodeWithTag("organizer_panel").assertIsDisplayed()

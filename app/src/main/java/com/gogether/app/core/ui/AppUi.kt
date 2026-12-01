@@ -76,9 +76,11 @@ fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, descriptio
 @Composable
 fun AppPageHeader(title: String, onBack: (() -> Unit)? = null, backModifier: Modifier = Modifier,
     backDescription: String = "Back", horizontalInset: Dp = 0.dp,
+    softBackground: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}) {
     CenterAlignedTopAppBar(
-        modifier = Modifier.fillMaxWidth().pageHeaderBackground(horizontalInset),
+        modifier = Modifier.fillMaxWidth().then(if (softBackground)
+            Modifier.pageHeaderBackground(horizontalInset) else Modifier),
         expandedHeight = AppUi.PageHeaderHeight,
         title = { Text(title, style = MaterialTheme.typography.titleLarge,
             maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -86,8 +88,8 @@ fun AppPageHeader(title: String, onBack: (() -> Unit)? = null, backModifier: Mod
         actions = actions,
         windowInsets = WindowInsets(0, 0, 0, 0),
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-            scrolledContainerColor = Color.Transparent,
+            containerColor = if (softBackground) Color.Transparent else Color.White,
+            scrolledContainerColor = if (softBackground) Color.Transparent else Color.White,
         ),
     )
 }

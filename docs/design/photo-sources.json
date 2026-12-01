@@ -1,0 +1,17 @@
+[
+  {
+    "name": "badminton",
+    "source": "https://unsplash.com/photos/empty-indoor-badminton-courts-with-blue-flooring-AILEpOyczIk",
+    "image": "https://images.unsplash.com/photo-1775993167393-f2add1f8eec2?auto=format&fit=crop&w=1200&q=85&fm=jpg"
+  },
+  {
+    "name": "board_games",
+    "source": "https://unsplash.com/photos/a-table-with-a-game-board-and-game-pieces-on-it-5ao1SPVofnE",
+    "image": "https://images.unsplash.com/photo-1667118398882-fe8fd62665c6?auto=format&fit=crop&w=1200&q=85&fm=jpg"
+  },
+  {
+    "name": "outdoor",
+    "source": "https://unsplash.com/photos/person-walking-down-a-sunlit-forest-path-Uep67aaDAFY",
+    "image": "https://images.unsplash.com/photo-1776057940527-89a58a9e90cd?auto=format&fit=crop&w=1200&q=85&fm=jpg"
+  }
+]

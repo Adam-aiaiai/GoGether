@@ -1,9 +1,12 @@
 package com.gogether.app.feature.checkin.prototype
 
 import com.gogether.app.core.ui.AppDivider
+import com.gogether.app.core.ui.RefreshDesign
+import com.gogether.app.core.ui.RefreshSection
 import com.gogether.app.core.ui.AppPageHeader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -89,7 +92,7 @@ internal fun AttendanceRecordScreen(state: PrototypeUiState, session: PrototypeS
     back: () -> Unit, refresh: (PrototypeSession) -> Unit) {
     var search by rememberSaveable(session.id) { mutableStateOf(false) }
     BackHandler { back() }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("attendance_record_screen")) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).padding(horizontal = 16.dp).testTag("attendance_record_screen")) {
         AppPageHeader("Attendance record", horizontalInset = 16.dp, onBack = back, actions = {
             IconButton(onClick = { search = true }, enabled = state.attendance.session == session && state.attendance.loaded,
                 modifier = Modifier.testTag("attendance_search_open")) { Icon(Icons.Default.Search, "Find participants") }

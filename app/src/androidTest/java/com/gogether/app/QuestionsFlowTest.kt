@@ -44,9 +44,7 @@ class QuestionsFlowTest {
     }
     private fun tap(tag: String) {
         settle()
-        val node = compose.onNodeWithTag(tag)
-        if (!tag.startsWith("nav_")) runCatching { node.performScrollTo() }
-        node.performClick()
+        compose.appNode(tag).assertIsDisplayed().performClick()
         compose.waitForIdle()
     }
     private fun text(tag: String, value: String) {

@@ -11,6 +11,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,24 +46,23 @@ fun displayTime(epoch: Long): String = Instant.ofEpochMilli(epoch).atZone(ZoneId
 
 @Composable
 fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
-        .padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+    RefreshPage(modifier, content)
 }
 
 @Composable
 fun SectionTitle(title: String, subtitle: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
-        subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Text(title, style = RefreshDesign.Typography.PageTitle)
+        subtitle?.let { Text(it, style = RefreshDesign.Typography.Body, color = RefreshDesign.Colors.SecondaryText) }
     }
 }
 
 @Composable
 fun InfoCard(title: String, text: String, modifier: Modifier = Modifier) {
-    Surface(modifier.fillMaxWidth(), shape = AppUi.CardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(modifier.fillMaxWidth(), shape = RefreshDesign.Shapes.Card, color = RefreshDesign.Colors.Surface) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = RefreshDesign.Typography.CardTitle)
+            Text(text, style = RefreshDesign.Typography.Body, color = RefreshDesign.Colors.SecondaryText)
         }
     }
 }
@@ -118,37 +124,36 @@ fun EventImage(imageUri: String, contentDescription: String, modifier: Modifier 
 @Composable
 fun EventCard(event: Event, state: AppSnapshot, onClick: () -> Unit, now: Long = System.currentTimeMillis(), showRating: Boolean = false) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("event_${event.id}"),
-        shape = AppUi.CardShape, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, Color(0xFFECE9E6)),
+        colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column {
-            if (event.imageUri.isNotBlank()) {
-                EventImage(event.imageUri, event.title, Modifier.fillMaxWidth().height(190.dp))
-            } else {
-                Box(Modifier.fillMaxWidth().height(118.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center) {
-                    Text(event.category.symbol, style = MaterialTheme.typography.displayMedium)
+            Box(Modifier.padding(6.dp)) {
+                EventCover(event, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                Surface(modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+                    color = Color.White.copy(alpha = .96f), shape = RoundedCornerShape(50)) {
+                    Text(event.category.label, Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("${event.category.label.uppercase()} · ${displayTime(event.startAt)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                if (event.experienceRequirement == ExperienceRequirement.NONE) {
-                    Text("Beginner Friendly", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary)
-                }
-            }
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 7.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                Text(event.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(event.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if(showRating) EventRatingBadge(state.eventRatings[event.id],event.id)
             }
-            Text("⌖ ${event.location}   ⚉ ${state.confirmed(event.id).size}/${event.capacity} joined",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Icon(Icons.Outlined.DateRange, null, Modifier.size(16.dp), tint = Color(0xFF8C746A))
+                Text(displayTime(event.startAt), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Icon(Icons.Outlined.Place, null, Modifier.size(16.dp), tint = Color(0xFF8C746A))
+                Text(event.location, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (event.beginnerGuidance) StatusPill("Guidance provided")
-                if (event.requiredItems.isNotBlank()) StatusPill("Bring equipment")
+                if (event.experienceRequirement == ExperienceRequirement.NONE) StatusPill("Beginner Friendly")
                 if (event.spareEquipment.isNotBlank()) StatusPill("Spare gear")
             }
             val remaining = (event.capacity - state.confirmed(event.id).size).coerceAtLeast(0)
@@ -160,7 +165,17 @@ fun EventCard(event: Event, state: AppSnapshot, onClick: () -> Unit, now: Long =
                 remaining == 0 -> "Full · waitlist open"
                 else -> "$remaining places left"
             }
-            Text(availability, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            HorizontalDivider(color = Color(0xFFF1EDE9))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(Icons.Outlined.Person, null, Modifier.size(16.dp), tint = Color(0xFF8C746A))
+                    Text("${state.confirmed(event.id).size}/${event.capacity} joined",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(availability, style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold, color = Color(0xFFAF4522))
+            }
             state.registration(event.id)?.let { StatusPill(it.status.name.lowercase().replaceFirstChar(Char::uppercase)) }
             }
         }

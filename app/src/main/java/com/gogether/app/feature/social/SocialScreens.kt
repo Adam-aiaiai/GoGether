@@ -3,6 +3,10 @@ package com.gogether.app.feature.social
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,6 +36,7 @@ fun SocialContentActions(contentId:String, changed:()->Unit = {}) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SocialThread(gateway:SocialGateway,contentId:String,back:()->Unit) {
     var items by remember(contentId) { mutableStateOf<List<Map<String,Any?>>>(emptyList()) }
@@ -59,32 +64,35 @@ fun SocialThread(gateway:SocialGateway,contentId:String,back:()->Unit) {
         if(!located && index>=0) { listState.scrollToItem(index);located=true }
     }
     BackHandler(onBack=back)
-    Column(Modifier.fillMaxSize().testTag("social_thread")) {
+    Column(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).imePadding().testTag("social_thread")) {
         AppPageHeader("Conversation",onBack=back)
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if(error.isNotBlank()) Text(error,Modifier.padding(16.dp).testTag("social_error"),color=MaterialTheme.colorScheme.error)
-        LazyColumn(Modifier.weight(1f).testTag("social_thread_list"),state=listState,contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+        LazyColumn(Modifier.weight(1f).testTag("social_thread_list"),state=listState,contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             items(items,key={it["id"].toString()}) { item ->
                 val id=item["id"].toString();val deleted=item["deleted"]==true
-                Column(Modifier.fillMaxWidth().background(if(id==contentId) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent).padding(start=if(item["kind"]=="REPLY") 18.dp else 0.dp).testTag("social_item_$id")) {
-                    Text(item["authorName"].toString()+if(item["organizer"]==true) " · Organizer" else "",style=MaterialTheme.typography.titleSmall)
+                Surface(Modifier.fillMaxWidth().padding(start=if(item["kind"]=="REPLY") 12.dp else 0.dp).testTag("social_item_$id"),
+                    shape=RefreshDesign.Shapes.Card, color=RefreshDesign.Colors.Surface,
+                    border=BorderStroke(1.dp,if(id==contentId) RefreshDesign.Colors.Peach else RefreshDesign.Colors.Border)) {
+                Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text(item["authorName"].toString()+if(item["organizer"]==true) " · Organizer" else "",style=RefreshDesign.Typography.CardTitle)
                     if(item["kind"]=="REPLY") Text("Reply to ${item["targetName"]}",style=MaterialTheme.typography.labelSmall)
                     if(item["private"]==true) Text("Only the reviewer and organizer can view this thread",style=MaterialTheme.typography.labelSmall)
-                    Text(item["content"].toString(),Modifier.padding(vertical=8.dp))
+                    Text(item["content"].toString(),style=RefreshDesign.Typography.Body)
                     if(!deleted) {
-                        Row {
+                        FlowRow {
                             if(item["canReply"]==true) TextButton({editor="reply" to id;draft=""},enabled=!busy,modifier=Modifier.testTag("social_reply_$id")) { Text("Reply") }
                             if(item["kind"]=="REVIEW") TextButton({perform("like",id,mapOf("liked" to (item["liked"]!=true)))},enabled=!busy,modifier=Modifier.testTag("social_like_$id")) { Text("${if(item["liked"]==true) "Unlike" else "Like"} (${item["likes"]})") }
                             TextButton({if(item["own"]==true)confirm="delete" to id else {editor="report" to id;draft=""}},enabled=!busy,modifier=Modifier.testTag("social_${if(item["own"]==true) "delete" else "report"}_$id")) {Text(if(item["own"]==true) "Delete" else "Report")}
                         }
                         if(item["own"]!=true) TextButton({confirm="blockUser" to id},enabled=!busy,modifier=Modifier.testTag("social_block_$id")) {Text("Block this author")}
                     }
-                    HorizontalDivider()
+                }
                 }
             }
         }
         editor?.let { (action,id) ->
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().background(RefreshDesign.Colors.Surface).padding(16.dp)) {
                 AppCommentField(draft,{draft=it},label={Text(if(action=="reply") "Your reply" else "Report reason")},modifier=Modifier.fillMaxWidth().testTag("social_input"),enabled=!busy)
                 Row { TextButton({perform(action,id,mapOf((if(action=="reply") "content" else "reason") to draft))},enabled=!busy && draft.trim().isNotEmpty(),modifier=Modifier.testTag("social_send")) {Text(if(action=="reply") "Send reply" else "Submit report")};TextButton({editor=null}){Text("Cancel")} }
             }
@@ -112,14 +120,14 @@ fun SocialQuestionsScreen(event:Event,state:AppSnapshot,now:Long,busy:Boolean,as
     }
     androidx.compose.foundation.pager.HorizontalPager(pager,Modifier.fillMaxSize().testTag("questions_pager"),verticalAlignment=androidx.compose.ui.Alignment.Top) { page ->
         Page {
-            Text(event.title,style=MaterialTheme.typography.titleMedium)
+            RefreshEventSummary(event)
             Text("Questions are public. The author and organizer can continue the conversation.",style=MaterialTheme.typography.bodySmall)
-            if(!open) Text("Questions closed",style=MaterialTheme.typography.titleSmall)
+            if(!open) Text("Questions closed",style=RefreshDesign.Typography.CardTitle)
             else if(state.currentUserId!=event.organizerId) {
                 AppCommentField(draft,{draft=it},enabled=!busy,label={Text("Your question")},isError=draft.length>100,modifier=Modifier.fillMaxWidth().testTag("question_input"))
                 PageActionButton({ask(draft){draft="";revision++;scope.launch {pager.scrollToPage(0)}}},enabled=!busy && draft.trim().length in 1..100,modifier=Modifier.testTag("post_question")) {Text(if(busy) "Sending…" else "Ask organizer")}
             }
-            Row(horizontalArrangement=Arrangement.spacedBy(28.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(28.dp)) {
                 AppTextTab("All (${records.size})",pager.currentPage==0,{scope.launch {pager.animateScrollToPage(0)}},Modifier.testTag("questions_all"))
                 AppTextTab("Unanswered (${records.count {it["latestAnswer"]==null && it["deleted"]!=true}})",pager.currentPage==1,{scope.launch {pager.animateScrollToPage(1)}},Modifier.testTag("questions_unanswered"))
             }
@@ -130,12 +138,12 @@ fun SocialQuestionsScreen(event:Event,state:AppSnapshot,now:Long,busy:Boolean,as
                 val id=item["id"].toString()
                 val author=state.questions.find {it.id==id}?.authorId?.let {state.users.find {u->u.id==it}}
                 @Suppress("UNCHECKED_CAST") val answer=item["latestAnswer"] as? Map<String,Any?>
-                Column(Modifier.fillMaxWidth().testTag("question_thread_$id")) {
+                RefreshSection(Modifier.testTag("question_thread_$id")) {
                     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         com.gogether.app.feature.profile.ParticipantAvatar(item["authorName"].toString(),author?.avatarUri.orEmpty(),Modifier.size(38.dp))
                         Column(Modifier.weight(1f).testTag("question_$id")) {
-                            Text(item["authorName"].toString(),style=MaterialTheme.typography.titleSmall)
-                            Text(item["content"].toString())
+                            Text(item["authorName"].toString(),style=RefreshDesign.Typography.CardTitle)
+                            Text(item["content"].toString(),style=RefreshDesign.Typography.Body)
                         }
                     }
                     if(answer!=null) Column(Modifier.padding(start=48.dp,top=10.dp).testTag("answer_$id")) {
@@ -158,6 +166,7 @@ fun SocialQuestionsScreen(event:Event,state:AppSnapshot,now:Long,busy:Boolean,as
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SocialSettingsScreen(state:AppSnapshot,back:()->Unit) {
     val gateway=LocalSocialGateway.current ?: return
@@ -175,21 +184,29 @@ fun SocialSettingsScreen(state:AppSnapshot,back:()->Unit) {
     Page {
         AppPageHeader("Privacy & reports",onBack=back)
         if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
-        Text("Blacklists",style=MaterialTheme.typography.titleMedium)
+        RefreshSection {
+        Text("Blacklists",style=RefreshDesign.Typography.SectionTitle)
         Text("Personal blocks restrict content and interactions. Registration restrictions apply to your events and preserve existing places.",style=MaterialTheme.typography.bodySmall)
-        Row {FilterChip(kind=="PERSONAL",{kind="PERSONAL"},{Text("Personal")});Spacer(Modifier.width(8.dp));if(state.events.any {it.organizerId==state.currentUserId})FilterChip(kind=="REGISTRATION",{kind="REGISTRATION"},{Text("Registration")})}
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            AppFilterChip(kind == "PERSONAL", { kind = "PERSONAL" }, { Text("Personal") })
+            if (state.events.any { it.organizerId == state.currentUserId }) {
+                AppFilterChip(kind == "REGISTRATION", { kind = "REGISTRATION" }, { Text("Registration") })
+            }
+        }
         var menu by remember {mutableStateOf(false)}
         Box {TextButton({menu=true}){Text(target?.let {state.userName(it)} ?: "Choose user")};DropdownMenu(menu,{menu=false}) {state.users.filter {it.id!=state.currentUserId}.forEach {user->DropdownMenuItem({Text(user.displayName)},{target=user.id;menu=false})}}}
         TextButton({perform("blockUser",mapOf("targetUserId" to target,"kind" to kind))},enabled=target!=null && !busy,modifier=Modifier.testTag("add_block")){Text("Add restriction")}
         data.rows("blocks").forEach {b->Row(Modifier.fillMaxWidth()){Text("${b["label"]} · ${b["kind"]}",Modifier.weight(1f));TextButton({perform("unblock",mapOf("blockId" to b["id"]))},enabled=!busy){Text("Unblock")}}}
-        HorizontalDivider()
-        Text(if(data["maintainer"]==true) "Maintainer report queue" else "My reports",style=MaterialTheme.typography.titleMedium)
+        }
+        RefreshSection {
+        Text(if(data["maintainer"]==true) "Maintainer report queue" else "My reports",style=RefreshDesign.Typography.SectionTitle)
         if(data.rows("reports").isEmpty()) Text("No reports")
         data.rows("reports").forEach {r->Column(Modifier.testTag("report_${r["id"]}")) {
             if(data["maintainer"]==true)Text("${r["authorName"]}: ${r["content"]}")
             Text("Reason: ${r["reason"]}");Text("${r["status"]} ${r["outcome"]}")
             if(data["maintainer"]==true && r["status"]=="OPEN")Row {TextButton({handling=r["id"].toString() to "DISMISSED"}){Text("Dismiss")};TextButton({handling=r["id"].toString() to "REMOVED"}){Text("Remove content")}}
         }}
+        }
     }
     handling?.let {(id,resolution)->AlertDialog(onDismissRequest={handling=null},title={Text("Record the outcome")},text={AppCommentField(outcome,{outcome=it},label={Text("Reason for decision")},modifier=Modifier.testTag("report_outcome"))},confirmButton={TextButton({perform("resolveReport",mapOf("reportId" to id,"resolution" to resolution,"outcome" to outcome))},enabled=outcome.trim().isNotEmpty() && !busy){Text("Save decision")}},dismissButton={TextButton({handling=null}){Text("Cancel")}})}
 }

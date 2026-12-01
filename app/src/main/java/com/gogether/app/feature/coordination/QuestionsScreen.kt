@@ -1,6 +1,8 @@
 package com.gogether.app.feature.coordination
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -36,8 +38,8 @@ fun QuestionsScreen(event: Event, state: AppSnapshot, now: Long, busy: Boolean,
     HorizontalPager(pager, Modifier.fillMaxSize().testTag("questions_pager"), verticalAlignment = Alignment.Top) { page ->
         Page {
             if (!LocalPageHeaderProvided.current) AppPageHeader("Questions & answers", horizontalInset = 20.dp)
+            RefreshEventSummary(event)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(event.title, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
                 Text("Questions and replies are visible to everyone. You can ask before joining.",
                     fontSize = 11.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (organizer && open) Text("Reply here. Use announcements for general updates.",
@@ -58,7 +60,7 @@ fun QuestionsScreen(event: Event, state: AppSnapshot, now: Long, busy: Boolean,
                     Text(if (busy) "Sending…" else "Ask organizer")
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                 AppTextTab("All (${all.size})", pager.currentPage == 0,
                     { scope.launch { pager.animateScrollToPage(0) } }, Modifier.testTag("questions_all"))
                 AppTextTab("Unanswered (${all.count { it.answer == null }})", pager.currentPage == 1,
@@ -72,10 +74,10 @@ fun QuestionsScreen(event: Event, state: AppSnapshot, now: Long, busy: Boolean,
                 Text(if (organizer) "Questions from people interested in this event will appear here." else "Ask the organizer about this event.",
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Column(verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 shown.forEach { question ->
                     key(question.id) {
-                        Column(Modifier.fillMaxWidth().testTag("question_thread_${question.id}")) {
+                        RefreshSection(Modifier.testTag("question_thread_${question.id}")) {
                             QuestionThread(question, event, state, organizer && open && editingId != question.id, busy,
                                 onReply = { editingId = question.id; answerDraft = question.answer.orEmpty() })
                             if (organizer && open && editingId == question.id) {
@@ -110,7 +112,7 @@ private fun QuestionThread(question: EventQuestion, event: Event, state: AppSnap
         Column(Modifier.weight(1f)) {
             Column(Modifier.testTag("question_${question.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 MessageHeading(state.userName(question.authorId), question.createdAt)
-                Text(question.content, fontSize = 13.sp, lineHeight = 19.sp)
+                Text(question.content, fontSize = 14.sp, lineHeight = 21.sp)
             }
             if (question.answer != null) {
                 val responderId = question.answeredBy ?: event.organizerId

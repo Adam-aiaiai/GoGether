@@ -73,7 +73,14 @@ class CloudOrganizerDeskUiTest {
 
     private val stationary = listOf("cloud_qr_slot", "cloud_attendance_preview", "cloud_meeting_details", "cloud_checkin_rules")
     private fun positions() = stationary.associateWith { compose.onNodeWithTag(it).getUnclippedBoundsInRoot() }
-    private fun tap(tag: String) { compose.onNodeWithTag(tag).performScrollTo().performClick(); compose.waitForIdle() }
+    private fun tap(tag: String) {
+        if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() &&
+            compose.onAllNodesWithTag("cloud_attendance_list").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("cloud_attendance_list").performScrollToNode(hasTestTag(tag))
+        }
+        compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
 
     @Test fun hideAndShowKeepEveryLowerSectionInPlaceAcrossSizes() {
         launch()
@@ -261,12 +268,15 @@ class CloudOrganizerDeskUiTest {
     }
 
     @Test fun realScreenConnectsViewAllSearchFiltersRefreshAndBack() {
-        val repo = repository(); val backend = backend()
+        val repo = repository(); val backend = backend().apply {
+            rows = rows + mapOf("userId" to "alice", "name" to "Alice", "checkedInAt" to clock, "organizer" to true)
+        }
         compose.setContent { GogetherTheme { CloudCheckInScreen(repo, backend, event.id, clock, {}) } }
         compose.onNodeWithTag("cloud_organizer_desk").assertExists()
         compose.onNodeWithTag("cloud_attendance_preview_count").assertTextEquals("4 of 6 checked in")
         tap("cloud_tab_attendance")
         compose.onNodeWithTag("cloud_attendance_count").assertTextEquals("4 of 6 checked in")
+        compose.onNodeWithTag("cloud_attendance_filter_waiting").assertTextEquals("Not checked in 2")
         capture("03-attendance")
         compose.onNodeWithTag("cloud_attendance_filter_waiting").performScrollTo().performClick()
         compose.waitForIdle()

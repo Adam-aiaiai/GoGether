@@ -39,9 +39,9 @@ class PhaseThreeAcceptanceTest {
         compose.setContent {GogetherTheme {GogetherApp(repo)}}
         compose.onNodeWithTag("my_events_unread",useUnmergedTree=true).assertExists()
         compose.onNodeWithTag("nav_my-events").performClick()
-        compose.onNodeWithText("Notifications · 1 unread").assertExists()
+        compose.onNode(hasText("1 unread updates") and hasAnyAncestor(hasTestTag("open_inbox")), useUnmergedTree=true).assertIsDisplayed()
         assertFalse(notices().single().isRead)
-        compose.onNodeWithText("Notifications · 1 unread").performClick()
+        compose.appNode("open_inbox").assertIsDisplayed().performClick()
         compose.onNodeWithTag("notification_open_${n.id}").performClick();compose.waitForIdle()
         compose.waitUntil(5000){notices().single().isRead}
         compose.onNodeWithTag("social_item_$reply").assertIsDisplayed()
@@ -50,7 +50,7 @@ class PhaseThreeAcceptanceTest {
     @Test fun markAllReadClearsBadgeAndPersistsAcrossGatewayRecreationAndAccounts() {
         val q=makeQuestion();login("alice");reply(q,"First answer");reply(q,"Another answer");login("bob")
         compose.setContent {GogetherTheme {GogetherApp(repo)}}
-        compose.onNodeWithTag("nav_my-events").performClick();compose.onNodeWithText("Notifications · 2 unread").performClick()
+        compose.onNodeWithTag("nav_my-events").performClick();compose.appNode("open_inbox").assertTextContains("2 unread updates").performClick()
         compose.onNodeWithTag("read_all").performClick();compose.waitForIdle();compose.waitUntil(5000){notices().all {it.isRead}}
         compose.onNodeWithTag("my_events_unread",useUnmergedTree=true).assertDoesNotExist()
         assertEquals(0,RepositorySocialGateway(context,repo).projectNotifications(repo.state.value).unreadNotificationCount)
@@ -102,7 +102,7 @@ class PhaseThreeAcceptanceTest {
         compose.waitForIdle()
         compose.onNodeWithTag("my_events_unread",useUnmergedTree=true).assertExists()
         compose.onNodeWithTag("nav_my-events").performClick()
-        compose.onNodeWithText("Notifications · 1 unread").assertExists()
+        compose.onNode(hasText("1 unread updates") and hasAnyAncestor(hasTestTag("open_inbox")), useUnmergedTree=true).assertIsDisplayed()
     }
     @Test fun deepLinkScrollsToReplyBeyondFirstScreen() {
         val q=makeQuestion();login("alice")
