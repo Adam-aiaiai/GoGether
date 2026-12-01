@@ -4,6 +4,7 @@ import android.content.DialogInterface
 import com.gogether.app.core.ui.AppOutlinedTextField
 import com.gogether.app.core.ui.AppUi
 import com.gogether.app.core.ui.AppFilterChip
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
@@ -101,9 +102,10 @@ fun ExploreScreen(
                                 modifier = Modifier.weight(1f).padding(end = 12.dp).testTag("discovery_greeting"),
                                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 style = RefreshDesign.Typography.Body, color = Color(0xFF65575C))
-                            Text("gogether.", color = Color(0xFFB84E2C), fontWeight = FontWeight.Bold,
-                                modifier = Modifier.testTag("discovery_brand"),
-                                style = MaterialTheme.typography.titleMedium)
+                            Image(painter = painterResource(R.drawable.gogether_wordmark),
+                                contentDescription = "GoGether",
+                                modifier = Modifier.width(104.dp).height(24.dp).testTag("discovery_brand"),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         }
                         Text("Your next good plan.", style = RefreshDesign.Typography.PageTitle,
                             color = Color(0xFF332A30))

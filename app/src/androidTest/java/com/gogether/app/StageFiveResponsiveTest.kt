@@ -77,7 +77,7 @@ class StageFiveResponsiveTest {
         for (viewport in sizes) {
             compose.runOnIdle {size=viewport; viewportWidth=viewport.width.dp}
             compose.onNodeWithTag("explore_feed").performScrollToIndex(0)
-            readable(compose.onNodeWithTag("discovery_brand"))
+            compose.onNodeWithTag("discovery_brand").assertIsDisplayed().assertContentDescriptionEquals("GoGether")
             withinPage(compose.onNodeWithTag("discovery_brand"))
             val greeting=compose.onNodeWithTag("discovery_greeting").getUnclippedBoundsInRoot()
             val brand=compose.onNodeWithTag("discovery_brand").getUnclippedBoundsInRoot()
