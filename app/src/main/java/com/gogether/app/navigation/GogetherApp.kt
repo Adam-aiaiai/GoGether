@@ -99,7 +99,7 @@ private fun SignedInApp(repository: GogetherRepository, state: AppSnapshot, auth
     val actionInset = with(LocalDensity.current) { eventActionHeight.toDp() }
     var selectedRoot by rememberSaveable { mutableStateOf("explore") }
     LaunchedEffect(route) { if (route in AppTopLevelRoutes) selectedRoot = route }
-    val subpage = route.contains("{eventId}") || route == "edit-profile" || route == "notifications" || route == "profile-history" || route.startsWith("conversation/")
+    val subpage = route.contains("{organizerId}") || route.contains("{eventId}") || route == "edit-profile" || route == "notifications" || route == "profile-history" || route == "my-reviews" || route.startsWith("conversation/")
     val scope = rememberCoroutineScope()
     listOf(eventsVm, registration, coordination, profile).forEach { vm ->
         LaunchedEffect(vm) {
@@ -128,7 +128,10 @@ private fun SignedInApp(repository: GogetherRepository, state: AppSnapshot, auth
             }
             if (subpage && !route.startsWith("conversation/") && !route.startsWith("check-in") && route !in setOf("edit-profile", "notifications")) {
                 AppPageHeader(title = when {
+                    route.startsWith("organizer/") -> "Organizer profile"
+                    route.startsWith("public-reviews/") -> "Public reviews"
                     route == "profile-history" -> "Activity history"
+                    route == "my-reviews" -> "My reviews"
                     route == "notifications" -> "Notifications"
                     route.startsWith("questions") -> "Questions & answers"
                     route.startsWith("manage") -> "Event management"
@@ -184,11 +187,23 @@ private fun SignedInApp(repository: GogetherRepository, state: AppSnapshot, auth
             }
             composable("profile") {
                 ProfileScreen(state, now, authBusy, repository.accountMode, repository.storageDescription,
-                    { nav.navigate("edit-profile") }, auth::login, auth::logout, { nav.navigate("event/$it") }, { nav.navigate("profile-history") }, { nav.navigate("social-settings") })
+                    { nav.navigate("edit-profile") }, auth::login, auth::logout, { nav.navigate("event/$it") }, { nav.navigate("profile-history") }, { nav.navigate("social-settings") },
+                    myReviews = { nav.navigate("my-reviews") })
             }
             composable("social-settings") { SocialSettingsScreen(state) { nav.popBackStack() } }
+            composable("my-reviews") {
+                MyReviewsScreen(repository, openEvent = { nav.navigate("event/${android.net.Uri.encode(it)}") })
+            }
             composable("profile-history") {
                 ProfileHistoryScreen(state, now) { nav.navigate("event/$it") }
+            }
+            composable("organizer/{organizerId}", arguments = listOf(navArgument("organizerId") { type = NavType.StringType })) { entry ->
+                OrganizerProfileScreen(state, entry.arguments?.getString("organizerId").orEmpty(), now,
+                    openEvent = { nav.navigate("event/${android.net.Uri.encode(it)}") },
+                    openReviews = { nav.navigate("public-reviews/${android.net.Uri.encode(it)}") })
+            }
+            composable("public-reviews/{eventId}", arguments = listOf(navArgument("eventId") { type = NavType.StringType })) { entry ->
+                PublicEventReviewsScreen(repository, entry.arguments?.getString("eventId").orEmpty())
             }
             composable("edit-profile") {
                 state.currentUser?.let { user -> EditProfileScreen(user, profileBusy, profile::save, { nav.popBackStack() }) }
@@ -200,7 +215,9 @@ private fun SignedInApp(repository: GogetherRepository, state: AppSnapshot, auth
                 else EventDetailScreen(event, state, now, registrationBusy,
                     { registration.join(id) }, { registration.cancel(id) },
                     { nav.navigate("manage/$id") }, { nav.navigate("check-in/$id") }, { nav.navigate("questions/$id") },
-                    onActionAreaHeightChanged = { eventActionHeight = it })
+                    onActionAreaHeightChanged = { eventActionHeight = it },
+                    onOrganizer = { nav.navigate("organizer/${android.net.Uri.encode(event.organizerId)}") },
+                    onPublicReviews = { nav.navigate("public-reviews/${android.net.Uri.encode(id)}") })
             }
             composable("questions/{eventId}?questionId={questionId}", arguments = listOf(
                 navArgument("eventId") { type = NavType.StringType },

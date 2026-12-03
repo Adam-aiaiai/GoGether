@@ -41,8 +41,10 @@ fun participationSummary(state: AppSnapshot, event: Event, now: Long): String {
     return buildList {
         add(status)
         if (event.organizerId == userId) add("Organizer")
-        if (event.statusAt(now) == EventStatus.COMPLETED && attendance == null && event.status != EventStatus.CANCELLED) add(if (event.organizerId == userId) "Arrival not confirmed" else "Not checked in")
+        if (registration?.status == RegistrationStatus.CONFIRMED) add(registrationStatusLabel(registration.status))
+        if (registration?.status == RegistrationStatus.WAITLISTED && event.statusAt(now) == EventStatus.COMPLETED) add("Waitlisted")
+        if (registration?.status == RegistrationStatus.CONFIRMED && event.statusAt(now) == EventStatus.COMPLETED && attendance == null) add(if (event.organizerId == userId) "Arrival not confirmed" else "Not checked in")
         if (attendance != null) add(if (event.organizerId == userId) "Arrival confirmed" else if (attendance.status == CheckInStatus.DEMO_RECORDED) "Demo check-in recorded" else "Checked in")
         if (feedback != null) add("Your rating: ${feedback.rating}/5")
-    }.joinToString(" · ")
+    }.joinToString("\n")
 }

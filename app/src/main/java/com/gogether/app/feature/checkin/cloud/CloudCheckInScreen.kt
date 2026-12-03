@@ -66,7 +66,7 @@ private fun CloudEventContent(repository:GogetherRepository, backend:CloudOperat
     var busy by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
-    var tab by rememberSaveable { mutableStateOf(if(attendanceOnly) "attendance" else if(now>=event.endAt) "reviews" else "checkin") }
+    var tab by rememberSaveable { mutableStateOf(if(attendanceOnly) "attendance" else if(event.statusAt(now)==EventStatus.COMPLETED) "reviews" else "checkin") }
     var permissionAction by rememberSaveable { mutableStateOf<String?>(null) }
     var showingCode by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf<String?>(null) }
@@ -210,7 +210,7 @@ private fun CloudEventContent(repository:GogetherRepository, backend:CloudOperat
         CloudFeedbackContent(backend,event,actor,confirmed && receipt != null,closed,ownReview,reviews,busy,
             {action->perform{action();refresh();backend.refresh()}},{message=it},
             organizerName=state.users.find { it.id == event.organizerId }?.displayName ?: "Organizer",
-            back={if(organizer && organizerReviewReturn != null) tab = organizerReviewReturn!! else back()},statusMessage=message,loading=loading,replacesReviewId=information.string("replacesReviewId"),ratingSummary=ratingSummary)
+            back={if(organizer && organizerReviewReturn != null) tab = organizerReviewReturn!! else back()},statusMessage=message,loading=loading,replacesReviewId=information.string("replacesReviewId"),ratingSummary=ratingSummary,registrationConfirmed=confirmed)
         return
     }
 

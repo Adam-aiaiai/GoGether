@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,7 +27,7 @@ import com.gogether.app.feature.checkin.prototype.PrototypeCheckInActivity
 @Composable
 fun ProfileScreen(state: AppSnapshot, now: Long, busy: Boolean, mode: AccountMode, storageDescription: String,
     edit: () -> Unit, switchUser: (String) -> Unit, logout: () -> Unit,
-    openEvent: (String) -> Unit, moreHistory: () -> Unit = {}, socialSettings: () -> Unit = {}) {
+    openEvent: (String) -> Unit, moreHistory: () -> Unit = {}, socialSettings: () -> Unit = {}, myReviews: () -> Unit = {}) {
     val user = state.currentUser ?: return
     val context = LocalContext.current
     val history = personalEvents(state, PersonalEventTab.HISTORY, now)
@@ -91,6 +92,23 @@ fun ProfileScreen(state: AppSnapshot, now: Long, busy: Boolean, mode: AccountMod
                 }
             }
         }
+        Surface(onClick = myReviews, shape = RefreshDesign.Shapes.Card,
+            color = RefreshDesign.Colors.Surface,
+            modifier = Modifier.fillMaxWidth().testTag("profile_my_reviews")) {
+            Row(Modifier.padding(16.dp).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(androidx.compose.material.icons.Icons.Filled.Star, null,
+                    tint = RefreshDesign.Colors.Primary)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("My reviews", style = RefreshDesign.Typography.CardTitle)
+                    Text("Reviews you have written", style = RefreshDesign.Typography.Metadata,
+                        color = RefreshDesign.Colors.SecondaryText)
+                }
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp),
+                    tint = RefreshDesign.Colors.SecondaryText)
+            }
+        }
         RefreshSection(Modifier.testTag("profile_interests")) {
             Text("Interests", style = RefreshDesign.Typography.SectionTitle)
             if (user.interests.isEmpty()) {
@@ -138,6 +156,7 @@ fun ProfileScreen(state: AppSnapshot, now: Long, busy: Boolean, mode: AccountMod
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(displayTime(event.startAt), style = RefreshDesign.Typography.Metadata,
                                 color = RefreshDesign.Colors.SecondaryText)
+                            Text(participationSummary(state, event, now), style = RefreshDesign.Typography.Metadata)
                         }
                         EventRatingBadge(state.eventRatings[event.id], event.id)
                         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp),
@@ -157,6 +176,6 @@ fun ProfileHistoryScreen(state: AppSnapshot, now: Long, openEvent: (String) -> U
     androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().background(RefreshDesign.Colors.Canvas).testTag("profile_history_list"),
         contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (history.isEmpty()) item { RefreshEmptyState(Category.OUTDOOR, "No past activities yet", "Your past activities will appear here.") }
-        items(history.size, key = { history[it].id }) { index -> ProfileActivityRow(history[index],state.eventRatings[history[index].id]) { openEvent(history[index].id) } }
+        items(history.size, key = { history[it].id }) { index -> ProfileActivityRow(history[index], state.eventRatings[history[index].id], participationSummary(state, history[index], now)) { openEvent(history[index].id) } }
     }
 }

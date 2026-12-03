@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -49,6 +50,8 @@ fun EventDetailScreen(
     onCheckIn: () -> Unit,
     onQuestions: () -> Unit = {},
     onActionAreaHeightChanged: (Int) -> Unit = {},
+    onOrganizer: () -> Unit = {},
+    onPublicReviews: () -> Unit = {},
 ) {
     var confirmCancel by rememberSaveable { mutableStateOf(false) }
     var confirmConflict by rememberSaveable(event.id, state.currentUserId) { mutableStateOf(false) }
@@ -121,7 +124,17 @@ fun EventDetailScreen(
 
             DetailSection {
                 Text("Hosted by", style = RefreshDesign.Typography.SectionTitle)
-                HostRow(state.userName(event.organizerId), state.users.find { it.id == event.organizerId }?.avatarUri.orEmpty())
+                HostRow(state.userName(event.organizerId), state.users.find { it.id == event.organizerId }?.avatarUri.orEmpty(), onOrganizer)
+            }
+
+            if (event.statusAt(now) == EventStatus.COMPLETED) {
+                DetailSection {
+                    EventRatingOverview(event.id)
+                    OutlinedPageActionButton(onClick = onPublicReviews,
+                        modifier = Modifier.fillMaxWidth().testTag("open_public_reviews")) {
+                        Text("View public reviews")
+                    }
+                }
             }
 
             if (organizer || active) {
@@ -136,8 +149,16 @@ fun EventDetailScreen(
                 Text("Registration closes ${displayTime(event.registrationDeadline)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Your status: ${registration?.status?.name?.lowercase() ?: "not registered"}",
+                Text(registrationStatusLabel(registration?.status), modifier = Modifier.testTag("registration_status"),
                     style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                if (registration?.status == RegistrationStatus.CONFIRMED) {
+                    Text(state.attendanceStatusLabel(event, now), modifier = Modifier.testTag("attendance_status"),
+                        style = MaterialTheme.typography.bodyMedium)
+                    if (event.statusAt(now) == EventStatus.COMPLETED && state.activeCheckIn(event.id) == null) {
+                        Text(CheckInRequiredReviewMessage, modifier = Modifier.testTag("review_eligibility_notice"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 if (registration?.status == RegistrationStatus.WAITLISTED) {
                     Text("Your waitlist position: ${state.waitlist(event.id)
                         .indexOfFirst { it.userId == state.currentUserId } + 1}",
@@ -149,8 +170,9 @@ fun EventDetailScreen(
                     event.status != EventStatus.CANCELLED) {
                     PageActionButton(onClick = onCheckIn,
                         modifier = Modifier.fillMaxWidth().testTag("open_checkin")) {
-                        Text(if (event.statusAt(now) == EventStatus.COMPLETED)
-                            "Leave feedback" else "Check-in & meeting")
+                        Text(if (event.statusAt(now) == EventStatus.COMPLETED) {
+                            if (state.activeCheckIn(event.id) != null) "Leave feedback" else "View reviews"
+                        } else "Check-in & meeting")
                     }
                 }
             }
@@ -276,13 +298,14 @@ private fun DetailTile(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun HostRow(name: String, avatarUri: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+private fun HostRow(name: String, avatarUri: String, openProfile: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "View organizer profile", onClick = openProfile)
+        .testTag("open_organizer_profile"), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        com.gogether.app.feature.profile.ParticipantAvatar(name, avatarUri, Modifier.size(44.dp))
+        com.gogether.app.feature.profile.ParticipantAvatar(name, avatarUri, Modifier.size(44.dp).testTag("open_organizer_avatar"), onClick = openProfile)
         Column {
-            Text(name, fontWeight = FontWeight.SemiBold)
-            Text("Event organizer", style = MaterialTheme.typography.bodySmall,
+            Text(name, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("open_organizer_name"))
+            Text("View public profile", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

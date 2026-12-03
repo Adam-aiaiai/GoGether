@@ -180,7 +180,7 @@ class MvpFlowTest {
         scrollClick("switch_emma")
         click("nav_my-events")
         scrollClick("event_event-1")
-        compose.onNodeWithText("Your status: confirmed", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Registration confirmed").performScrollTo().assertIsDisplayed()
         click("nav_profile")
         click("nav_my-events"); scrollClick("open_inbox"); scrollClick("inbox_activity")
         compose.onNodeWithText("You're in! A place opened up: Badminton, anyone?").performScrollTo().assertIsDisplayed()

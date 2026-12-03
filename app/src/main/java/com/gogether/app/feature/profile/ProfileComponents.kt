@@ -46,7 +46,7 @@ internal fun CompactProfileAction(text: String, onClick: () -> Unit, modifier: M
 }
 
 @Composable
-internal fun ProfilePhoto(source: String, description: String, modifier: Modifier, fallback: String = "") {
+internal fun ProfilePhoto(source: String, description: String, modifier: Modifier, fallback: String = "", onClick: (() -> Unit)? = null) {
     val context = LocalContext.current
     var preview by remember(source) { mutableStateOf(false) }
     val bitmap by produceState<android.graphics.Bitmap?>(null, source) {
@@ -55,7 +55,7 @@ internal fun ProfilePhoto(source: String, description: String, modifier: Modifie
         catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) { null }
     }
-    Box(modifier.background(ProfileGray).clickable(enabled = bitmap != null) { preview = true },
+    Box(modifier.background(ProfileGray).clickable(enabled = onClick != null || bitmap != null) { if (onClick != null) onClick() else preview = true },
         contentAlignment = Alignment.Center) {
         bitmap?.let { Image(it.asImageBitmap(), description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             ?: Text(fallback, fontSize = 24.sp, color = AppUi.OnSoftAccent)
@@ -69,10 +69,10 @@ internal fun ProfilePhoto(source: String, description: String, modifier: Modifie
 
 /** Compact account identity used in reviews and attendance; missing photos keep initials. */
 @Composable
-internal fun ParticipantAvatar(name: String, avatarUri: String, modifier: Modifier = Modifier) {
+internal fun ParticipantAvatar(name: String, avatarUri: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     if (avatarUri.isNotBlank()) {
-        ProfilePhoto(avatarUri, "$name's avatar", modifier.clip(CircleShape), fallback = name.take(1).uppercase())
-    } else Surface(modifier, shape = CircleShape, color = AppUi.SoftAccent, contentColor = AppUi.OnSoftAccent) {
+        ProfilePhoto(avatarUri, "$name's avatar", modifier.clip(CircleShape), fallback = name.take(1).uppercase(), onClick = onClick)
+    } else Surface(modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), shape = CircleShape, color = AppUi.SoftAccent, contentColor = AppUi.OnSoftAccent) {
         Box(contentAlignment = Alignment.Center) { Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium) }
     }
 }
@@ -107,7 +107,7 @@ internal fun InterestLabel(text: String, modifier: Modifier = Modifier, selected
 }
 
 @Composable
-internal fun ProfileActivityRow(event: Event, rating: com.gogether.app.core.model.EventRatingSummary? = null, open: () -> Unit) {
+internal fun ProfileActivityRow(event: Event, rating: com.gogether.app.core.model.EventRatingSummary? = null, participation: String? = null, open: () -> Unit) {
     Surface(onClick = open, modifier = Modifier.fillMaxWidth().testTag("history_${event.id}"),
         shape = RefreshDesign.Shapes.Card, color = RefreshDesign.Colors.Surface) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
@@ -117,6 +117,8 @@ internal fun ProfileActivityRow(event: Event, rating: com.gogether.app.core.mode
                 Text(event.title, style = RefreshDesign.Typography.CardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(displayTime(event.startAt), style = RefreshDesign.Typography.Metadata,
                     color = RefreshDesign.Colors.SecondaryText)
+                participation?.let { Text(it, style = RefreshDesign.Typography.Metadata,
+                    modifier = Modifier.testTag("profile_participation_${event.id}")) }
             }
             EventRatingBadge(rating, event.id)
         }

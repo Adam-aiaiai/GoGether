@@ -38,7 +38,7 @@ import java.io.File
 @Composable
 internal fun CloudFeedbackContent(backend:CloudOperations,event:Event,actor:String,confirmed:Boolean,ended:Boolean,
     own:Map<*,*>?,reviews:List<Map<*,*>>,busy:Boolean,perform:(suspend ()->Unit)->Unit,message:(String)->Unit,
-    organizerName:String,back:()->Unit,statusMessage:String = "",loading:Boolean = false, replacesReviewId:String = "", ratingSummary:com.gogether.app.core.model.EventRatingSummary? = null) {
+    organizerName:String,back:()->Unit,statusMessage:String = "",loading:Boolean = false, replacesReviewId:String = "", ratingSummary:com.gogether.app.core.model.EventRatingSummary? = null, registrationConfirmed:Boolean = confirmed) {
     val context=LocalContext.current.applicationContext
     val drafts=remember{CloudFeedbackDraftStore(context)}
     val photos=remember{FeedbackPhotoStore(context)}
@@ -103,7 +103,8 @@ internal fun CloudFeedbackContent(backend:CloudOperations,event:Event,actor:Stri
                 key(actor, event.id) { CloudReviewCard(backend,own,true,Modifier.testTag("cloud_feedback_saved"), changed={perform { }}) }
             } else if(event.status==EventStatus.CANCELLED)ReviewNotice("This event is cancelled. New reviews are closed.")
             else if(!ended)ReviewNotice("Reviews open after the event ends.")
-            else if(!confirmed)ReviewNotice("Only confirmed participants can review this event.")
+            else if(!registrationConfirmed)ReviewNotice("Only confirmed participants can review this event.")
+            else if(!confirmed)ReviewNotice(com.gogether.app.core.model.CheckInRequiredReviewMessage)
             else if(viewingReviews) PageActionButton(onClick={viewingReviews=false}){Text("Write a review")}
             com.gogether.app.feature.social.DeletedReviewThreads(event.id)
             val otherReviews = reviews.filterNot{it["own"]==true && own!=null}
@@ -152,7 +153,7 @@ private fun ReviewNotice(text: String) {
 }
 
 @Composable
-private fun CloudReviewCard(backend:CloudOperations,value:Map<*,*>,own:Boolean, modifier: Modifier = Modifier, changed:()->Unit = {}) {
+internal fun CloudReviewCard(backend:CloudOperations,value:Map<*,*>,own:Boolean, modifier: Modifier = Modifier, changed:()->Unit = {}) {
     val detail=details(value.map("details"))
     val label=value.string("authorName").ifBlank{if(own) "You" else "Participant"}
     SavedReviewItem(label,own,value.number("rating").toInt(),value.string("comment"),
